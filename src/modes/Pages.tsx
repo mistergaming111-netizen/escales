@@ -132,7 +132,7 @@ export function Passport({ go }: { go: Go }) {
       <div className="es-sheet overflow-x-auto p-5">
         <table className="w-full min-w-[520px] text-left text-lg">
           <thead><tr className="border-b-2 border-ink">{[L('Jeu', 'Game'), L('Parties', 'Played'), L('Gagnées', 'Won'), L('Série', 'Streak'), L('Meilleure série', 'Best streak')].map((h) => <th key={h} className="py-1.5 pr-3 font-semibold">{h}</th>)}</tr></thead>
-          <tbody>{MODES.map((m) => { const s = statOf(m.key); return <tr key={m.key} className="border-b border-ink-3"><td className="py-1.5 pr-3"><button className="font-semibold hover:underline" onClick={() => go(m.route)}>{m.name}</button></td><td className="font-gauge">{s.played}</td><td className="font-gauge">{s.won}</td><td className="font-gauge">{m.daily ? s.streak : ''}</td><td className="font-gauge">{m.daily ? s.max : ['duel', 'boss', 'friend', 'conquest'].includes(m.key) ? '' : s.best}</td></tr>; })}</tbody>
+          <tbody>{MODES.map((m) => { const s = statOf(m.key); return <tr key={m.key} className="border-b border-ink-3"><td className="py-1.5 pr-3"><button className="py-1.5 text-left font-semibold hover:underline" onClick={() => go(m.route)}>{m.name}</button></td><td className="font-gauge">{s.played}</td><td className="font-gauge">{s.won}</td><td className="font-gauge">{m.daily ? s.streak : ''}</td><td className="font-gauge">{m.daily ? s.max : ['duel', 'boss', 'friend', 'conquest'].includes(m.key) ? '' : s.best}</td></tr>; })}</tbody>
         </table>
       </div>
 

@@ -10,6 +10,7 @@ import { seaWanted, setTrack, startMusic, startSea, stopMusic, stopSea, TRACKS, 
 import { formatDate, hashString, msUntilMidnight, playKey } from '../lib/random';
 import { onFeat, unlock, type Feat } from '../lib/storage';
 import { BY_ID, COUNTRIES, flagUrl, fold, type Country } from '../lib/world';
+import { Suite } from './Suite';
 
 export const num = (n: number) => Math.round(n).toLocaleString(locale());
 export const clock = (ms: number) => {
@@ -210,6 +211,7 @@ export function ResultCard({ won, title, children, points, name, grid, daily, on
           {daily && <p className="mt-3 text-ink-2">{L('Prochain défi dans', 'Next challenge in')} <Countdown /></p>}
         </div>
       </div>
+      <Suite />
     </div>
   );
 }

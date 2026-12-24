@@ -9,9 +9,9 @@ import { GROUPS, MODES, type Mode } from '../data/modes';
 import { sfx } from '../lib/audio';
 import { income, lands, levelOf, reserve } from '../lib/conquest';
 import { L } from '../lib/i18n';
-import { formatDate, todayKey } from '../lib/random';
+import { formatDate, pick, todayKey } from '../lib/random';
 import { have as stamps, STAMPS } from '../lib/stamps';
-import { DAILY, streak, dailyDone, deskNews, miles, rank, read, useStore, visas, todayTasks, mail, flight } from '../lib/storage';
+import { DAILY, statOf, streak, dailyDone, deskNews, miles, rank, read, useStore, visas, todayTasks, mail, flight } from '../lib/storage';
 import { num } from '../components/ui';
 
 export function Home({ go }: { go: (to: string) => void }) {
@@ -38,7 +38,7 @@ export function Home({ go }: { go: (to: string) => void }) {
               <button className="es-btn !px-7 !py-3.5 !text-2xl" onClick={() => go(next?.route ?? 'tour-du-monde')} data-testid="start">{next ? (done ? L(`Continuer : ${next.name}`, `Continue: ${next.name}`) : L('Commencer le défi du jour', 'Start today’s challenge')) : L('Faire un tour du monde', 'Take a world tour')}</button>
               <button className="es-onsea !py-3 !text-lg" onClick={() => go('conquete')} data-testid="to-conquest">{land ? L('Reprendre ma conquête', 'Resume my conquest') : L('Partir à la conquête', 'Start the conquest')}</button>
             </div>
-            <p className="mt-5 text-white/90">{L(`${done} défis sur ${DAILY.length} terminés aujourd’hui`, `${done} of ${DAILY.length} challenges done today`)}{n > 0 && L(`, ${n} visas sur 197`, `, ${n} of 197 visas`)}</p>
+            <p className="mt-5 text-white/90">{L(`${done} ${done > 1 ? 'défis terminés' : 'défi terminé'} aujourd’hui sur ${DAILY.length}`, `${done} of ${DAILY.length} challenges done today`)}{n > 0 && L(`, ${n} visas sur 197`, `, ${n} of 197 visas`)}</p>
           </div>
           <div className="relative -mb-24 mt-4 md:-mr-40 md:mb-0 md:mt-0"><Globe spin={0.14} fill={fill} /></div>
         </div>
@@ -60,6 +60,7 @@ export function Home({ go }: { go: (to: string) => void }) {
           {deskNews() > 0 && <span className="bg-stamp px-3 py-1 font-semibold text-white">{L(`${deskNews()} à récupérer`, `${deskNews()} to collect`)}</span>}
         </button>
         <Extras go={go} />
+        <Favourites go={go} />
         {GROUPS.map((gr) => (
           <section key={gr.id}>
             <h2 className="mb-4 text-4xl text-white">{gr.name}</h2>
@@ -71,6 +72,27 @@ export function Home({ go }: { go: (to: string) => void }) {
         <p className="text-center text-white/90">{L(`Rang actuel : ${rank().name}.`, `Current rank: ${rank().name}.`)} {read('flown', 0) > 0 && L(`${read('flown', 0)} vols terminés.`, `${read('flown', 0)} flights completed.`)}</p>
       </div>
     </>
+  );
+}
+
+/** Les jeux les plus joués, à portée de main. */
+function Favourites({ go }: { go: (to: string) => void }) {
+  const n = (m: Mode) => statOf(m.key).played;
+  const list = MODES.filter(n).sort((a, b) => n(b) - n(a)).slice(0, 4);
+  if (list.length < 2) return null;
+  const todo = MODES.filter((m) => m.daily && !dailyDone(m.key));
+  return (
+    <section data-testid="favs">
+      <div className="mb-4 flex items-end justify-between gap-4"><h2 className="text-4xl text-white">{L('Tes favoris', 'Your favourites')}</h2><button className="es-onsea" onClick={() => (sfx.paper(), go(pick(todo.length ? todo : MODES).route))} data-testid="random">{L('Au hasard', 'Surprise me')}</button></div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {list.map((m) => (
+          <button key={m.key} onClick={() => (sfx.paper(), go(m.route))} className="es-sheet flex items-center gap-3 p-2.5 text-left hover:bg-paper-2">
+            <span className="h-14 w-20 shrink-0 overflow-hidden p-1" style={{ background: 'rgb(var(--sea-light) / .55)' }}><Art mode={m.key} /></span>
+            <span className="min-w-0"><b className="block font-head text-xl font-extrabold leading-none">{m.name}</b><span className="mt-1 block text-ink-2">{m.daily && !dailyDone(m.key) ? L('Défi à faire', 'Challenge ready') : L(`${n(m)} ${n(m) > 1 ? 'parties' : 'partie'}`, `${n(m)} ${n(m) > 1 ? 'games' : 'game'}`)}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

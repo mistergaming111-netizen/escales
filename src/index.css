@@ -77,6 +77,9 @@
 .es-spot { cursor: pointer; transition: stroke .15s, fill .15s; }
 g:hover > .es-spot { stroke: #fff; }
 /* Décor de l'escale de saison. */
+/* Sur grand écran, le décor reste sur les bords : rien ne passe sous les textes. */
+.es-decor { opacity: .35; }
+@media (min-width: 1024px) { .es-decor { opacity: 1; -webkit-mask-image: linear-gradient(90deg, #000 6%, transparent 20% 80%, #000 94%); mask-image: linear-gradient(90deg, #000 6%, transparent 20% 80%, #000 94%); } }
 .es-fall { position: absolute; top: -40px; animation: es-fall linear infinite; }
 @keyframes es-fall { to { transform: translate(5vw, 108vh) rotate(300deg); } }
 @media (prefers-reduced-motion: reduce) { .es-decor { display: none; } }

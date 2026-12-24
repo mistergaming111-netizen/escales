@@ -36,6 +36,11 @@ const key = (start: number, gain = 0.09) => {
   tone(190, start, 0.025, 'triangle', gain * 0.5, undefined, 0.002);
 };
 
+/** Petite vibration sur téléphone, coupée avec le son. */
+const buzz = (p: number | number[]) => {
+  if (!isMuted() && 'vibrate' in navigator && window.matchMedia('(pointer: coarse)').matches) navigator.vibrate(p);
+};
+
 export const sfx = {
   /** Touche de machine à écrire. */
   click() {
@@ -43,11 +48,13 @@ export const sfx = {
   },
   /** Bonne réponse : un coup de tampon, puis la sonnette. */
   correct() {
+    buzz(18);
     thunk(0);
     bell(0.14);
   },
   /** Mauvaise réponse : la gomme sur le papier, deux allers. */
   wrong() {
+    buzz([30, 40, 30]);
     rub(0, 0.11, 0.3, 900, 500, 1.2);
     rub(0.13, 0.15, 0.3, 700, 320, 1.2);
     tone(146.83, 0.02, 0.24, 'triangle', 0.13, 110);
@@ -67,6 +74,7 @@ export const sfx = {
   },
   /** Petit air d'accordéon, puis le tampon final. */
   victory() {
+    buzz([20, 50, 20, 50, 60]);
     const air: [number, number, number][] = [[523.25, 0, 0.16], [659.25, 0.17, 0.16], [783.99, 0.34, 0.3], [659.25, 0.66, 0.14], [783.99, 0.82, 0.14], [1046.5, 0.98, 0.7]];
     air.forEach(([f, t, d]) => reed(f, t, d, 0.07));
     [[261.63, 0], [392, 0.17], [392, 0.34], [349.23, 0.66], [392, 0.82], [261.63, 0.98]].forEach(([f, t]) => reed(f / 2, t, 0.13, 0.08));
