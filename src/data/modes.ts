@@ -1,0 +1,46 @@
+import { L } from '../lib/i18n';
+import type { ModeKey } from '../lib/storage';
+
+export type Page = 'home' | 'passeport' | 'atlas' | 'comptoir' | 'boutique' | 'archives';
+export interface Mode {
+  key: ModeKey;
+  route: string;
+  name: string;
+  text: string;
+  group: 'guess' | 'map' | 'quiz' | 'fun';
+  daily: boolean;
+  help: string[];
+  /** Couleur du fond de l'illustration : numéro dans la palette de la carte. */
+  tint: number;
+}
+const m = (key: ModeKey, route: string, group: Mode['group'], tint: number, name: string, text: string, help: string[], daily = true): Mode => ({ key, route, group, tint, name, text, help, daily });
+export const MODES: Mode[] = [
+  m('outline', 'contours', 'guess', 1, L('Contours', 'Outlines'), L('Un pays, sans son nom ni ses voisins.', 'One country, no name, no neighbours.'), [
+    L('Trouve le pays à partir de sa forme, en 6 essais.', 'Find the country from its shape, in 6 guesses.'), L('Chaque erreur t’indique la distance et la direction à suivre.', 'Each miss gives you the distance and direction to follow.'), L('Le continent apparaît après trois erreurs, la capitale après cinq.', 'The continent appears after three misses, the capital after five.')]),
+  m('compass', 'chaud-froid', 'guess', 4, L('Chaud ou froid', 'Hot or cold'), L('Le globe rougit quand tu approches.', 'The globe turns red as you get closer.'), [
+    L('Propose des pays : plus la couleur est chaude, plus tu es près du pays mystère.', 'Guess countries: the warmer the colour, the closer you are to the mystery country.'), L('La distance se mesure de frontière à frontière. Deux voisins sont à 0 km.', 'Distance is measured border to border. Two neighbours are 0 km apart.'), L('Tu as 15 essais.', 'You have 15 guesses.')]),
+  m('pieces', 'drapeau-cache', 'guess', 0, L('Drapeau caché', 'Hidden flag'), L('Douze cases, et le drapeau dessous.', 'Twelve tiles, and the flag beneath.'), [
+    L('Trouve le pays à partir d’un morceau de son drapeau.', 'Find the country from a piece of its flag.'), L('Chaque erreur découvre deux cases de plus.', 'Each miss uncovers two more tiles.')]),
+  m('identity', 'fiche', 'guess', 3, L('Fiche anonyme', 'Nameless file'), L('Des chiffres et des langues, un seul pays.', 'Figures and languages, one country.'), [
+    L('Trouve le pays à partir de sa fiche.', 'Find the country from its file.'), L('Une ligne de plus se dévoile à chaque erreur.', 'One more line is revealed with each miss.')]),
+  m('borders', 'passe-frontieres', 'map', 2, L('Passe-frontières', 'Border hopper'), L('Va d’un pays à l’autre, de voisin en voisin.', 'Get from one country to another, neighbour by neighbour.'), [
+    L('Relie les deux pays en nommant ceux qu’il faut traverser. L’ordre n’a pas d’importance.', 'Link the two countries by naming the ones you must cross. Order doesn’t matter.'), L('En vert : le pays est sur un des plus courts chemins. En orange : c’est un détour.', 'Green: the country is on one of the shortest routes. Orange: it’s a detour.')]),
+  m('finger', 'doigt-sur-la-carte', 'map', 1, L('Le doigt sur la carte', 'Finger on the map'), L('On te donne un nom, tu montres le pays.', 'You get a name, you point at the country.'), [
+    L('Dix pays à montrer, un seul essai pour chacun.', 'Ten countries to point at, one try each.'), L('Zoome avec la molette, deux doigts ou les boutons. Les disques signalent les tout petits pays.', 'Zoom with the wheel, two fingers or the buttons. Discs mark the tiniest countries.')]),
+  m('pin', 'epingle', 'map', 0, L('L’épingle', 'The pin'), L('Plante-la au plus près de la capitale.', 'Drop it as close to the capital as you can.'), [
+    L('Cinq capitales à situer sur une carte muette.', 'Five capitals to place on a blank map.'), L('Plus l’épingle est proche, plus tu marques de points.', 'The closer the pin, the more points you score.')]),
+  m('flags', 'drapeaux', 'quiz', 2, L('Drapeaux', 'Flags'), L('Dix drapeaux, dix pays.', 'Ten flags, ten countries.'), [L('Associe chaque drapeau à son pays, ou l’inverse. Les touches 1 à 4 fonctionnent aussi.', 'Match each flag to its country, or the other way round. Keys 1 to 4 also work.')]),
+  m('capitals', 'capitales', 'quiz', 4, L('Capitales', 'Capitals'), L('Celles qu’on croit savoir, et les autres.', 'The ones you think you know, and the rest.'), [L('Dix questions, dans les deux sens : du pays à la capitale, et de la capitale au pays.', 'Ten questions, both ways: country to capital, and capital to country.')]),
+  m('odd', 'intrus', 'quiz', 3, L('L’intrus', 'Odd one out'), L('Trois pays ont un point commun, pas le quatrième.', 'Three countries share something, the fourth doesn’t.'), [L('Langue, monnaie, voisin, accès à la mer ou continent : cherche ce qui réunit les trois autres.', 'Language, currency, neighbour, sea access or continent: find what links the other three.')]),
+  m('sort', 'dans-l-ordre', 'quiz', 0, L('Dans l’ordre', 'In order'), L('Cinq pays à ranger, trois essais.', 'Five countries to sort, three tries.'), [L('Fais glisser les pays ou utilise les flèches, puis valide.', 'Drag the countries or use the arrows, then check.'), L('Les pays bien placés sont signalés à chaque essai.', 'Correctly placed countries are marked on each try.')]),
+  m('higher', 'plus-ou-moins', 'fun', 1, L('Plus ou moins', 'Higher or lower'), L('Plus peuplé ? Plus grand ? Une erreur et c’est fini.', 'More people? More land? One mistake and it’s over.'), [L('Dis si le second pays dépasse le premier. La série s’arrête à la première erreur.', 'Say whether the second country beats the first. The streak ends at the first mistake.')], false),
+  m('tour', 'tour-du-monde', 'fun', 2, L('Tour du monde', 'World tour'), L('Nomme tous les pays que tu peux avant la fin du temps.', 'Name every country you can before time runs out.'), [L('Écris les noms à la suite : un pays reconnu se colorie tout seul, sans appuyer sur Entrée.', 'Type names one after another: a recognised country colours itself in, no need to press Enter.'), L('Choisis le monde entier ou un seul continent.', 'Choose the whole world or a single continent.')], false),
+  m('duel', 'duel', 'fun', 4, L('Duel de drapeaux', 'Flag duel'), L('Deux joueurs, un écran, le premier à sept.', 'Two players, one screen, first to seven.'), [L('Le même drapeau pour les deux. Le premier qui touche le bon pays marque.', 'The same flag for both. The first to tap the right country scores.'), L('Une erreur te bloque jusqu’au drapeau suivant. Au clavier : 1 à 4 à gauche, 7 à 0 à droite.', 'A mistake locks you out until the next flag. On a keyboard: 1 to 4 on the left, 7 to 0 on the right.')], false),
+];
+export const MODE_BY_ROUTE = Object.fromEntries(MODES.map((x) => [x.route, x])) as Record<string, Mode>;
+export const GROUPS = [
+  { id: 'guess', name: L('Trouver le pays', 'Find the country') },
+  { id: 'map', name: L('Sur la carte', 'On the map') },
+  { id: 'quiz', name: L('Quiz', 'Quizzes') },
+  { id: 'fun', name: L('Pour le plaisir', 'Just for fun') },
+] as const;

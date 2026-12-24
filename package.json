@@ -1,0 +1,36 @@
+{
+  "name": "escales",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Jeux quotidiens de géographie, en français et en anglais.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "preview": "vite preview",
+    "data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "framer-motion": "11.11.17",
+    "lucide-react": "0.460.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.20",
+    "flag-icons": "7.5.0",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.17",
+    "topojson-client": "3.1.0",
+    "topojson-simplify": "3.0.3",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "world-atlas": "2.0.2",
+    "world-countries": "5.1.0"
+  }
+}

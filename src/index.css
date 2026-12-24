@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sea: 27 108 168; --sea-deep: 17 78 126; --sea-light: 92 164 214;
+  --ink: 16 36 58; --ink-2: 62 84 108; --ink-3: 196 208 220;
+  --paper: 255 255 255; --paper-2: 238 244 249; --paper-3: 221 232 241;
+  --sun: 255 201 60; --stamp: 214 48 32;
+}
+@layer base {
+  html { background: rgb(var(--sea)); scroll-behavior: smooth; }
+  body {
+    @apply min-h-screen font-sans text-ink antialiased;
+    /* Méridiens et parallèles d'une carte murale. */
+    background:
+      linear-gradient(rgb(255 255 255 / .1) 1px, transparent 1px) 0 0 / 100% 120px,
+      linear-gradient(90deg, rgb(255 255 255 / .1) 1px, transparent 1px) 50% 0 / 120px 100%,
+      rgb(var(--sea));
+  }
+  h1, h2, h3 { @apply font-head font-extrabold; text-wrap: balance; }
+  :focus-visible { outline: 3px solid rgb(var(--sun)); outline-offset: 2px; }
+  button, a, input { -webkit-tap-highlight-color: transparent; }
+}
+@layer components {
+  /* Bord dentelé d'un timbre-poste. */
+  .es-stamp {
+    --r: 5px;
+    --face: rgb(var(--paper));
+    padding: calc(var(--r) * 2);
+    background:
+      radial-gradient(var(--r), #0000 97%, var(--face)) round calc(-1.5 * var(--r)) calc(-1.5 * var(--r)) / calc(3 * var(--r)) calc(3 * var(--r)),
+      linear-gradient(var(--face) 0 0) no-repeat 50% / calc(100% - 3 * var(--r)) calc(100% - 3 * var(--r));
+    filter: drop-shadow(0 2px 0 rgb(var(--sea-deep) / .55));
+  }
+  .es-sheet { @apply bg-paper text-ink; box-shadow: 0 6px 0 rgb(var(--sea-deep) / .6); }
+  .es-btn { @apply inline-flex items-center justify-center gap-2 border-2 border-[#10243a] bg-[#ffc93c] px-5 py-2.5 font-head text-xl font-bold text-[#10243a] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40; box-shadow: 0 4px 0 #10243a; }
+  .es-btn:active { box-shadow: 0 1px 0 #10243a; }
+  .es-btn2 { @apply inline-flex items-center justify-center gap-2 border-2 border-ink-3 bg-paper px-4 py-2 font-semibold text-ink transition-colors hover:border-ink disabled:pointer-events-none disabled:opacity-40; }
+  .es-onsea { @apply inline-flex items-center justify-center gap-2 border-2 border-white/45 px-4 py-2 font-semibold text-white transition-colors hover:border-white hover:bg-white/10; }
+  .es-input { @apply w-full border-2 border-ink-3 bg-paper px-4 py-3 text-lg text-ink placeholder:text-ink-2/80 focus:border-ink focus:outline-none; }
+  .es-flag { @apply bg-paper-3 object-cover; box-shadow: 0 0 0 1px rgb(var(--ink) / .22); }
+}
+.es-range { appearance: none; height: 28px; background: transparent; cursor: pointer; }
+.es-range::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, rgb(var(--sea)) var(--v), rgb(var(--ink-3)) var(--v)); }
+.es-range::-moz-range-track { height: 8px; background: linear-gradient(90deg, rgb(var(--sea)) var(--v), rgb(var(--ink-3)) var(--v)); }
+.es-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 28px; margin-top: -10px; background: rgb(var(--sun)); border: 2px solid #10243a; }
+.es-range::-moz-range-thumb { width: 16px; height: 24px; border-radius: 0; background: rgb(var(--sun)); border: 2px solid #10243a; }
+
+/* Le tampon s'abat sur la page. */
+.es-thunk { animation: es-thunk .38s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes es-thunk { 0% { opacity: 0; transform: scale(2.1) rotate(9deg); } 55% { opacity: 1; transform: scale(.94); } 100% { transform: none; } }
+.es-shake { animation: es-shake .34s; }
+@keyframes es-shake { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
+.es-land { cursor: pointer; transition: fill .2s; }
+.es-land:hover { filter: brightness(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
