@@ -1,9 +1,10 @@
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { globeLands } from '../lib/globe';
 import { L } from '../lib/i18n';
 import { palette } from '../lib/look';
 import { unlock, useStore } from '../lib/storage';
-import { BY_ID, COUNTRIES, MAP_EDGE, MAP_H, MAP_PATHS, MAP_W, outline, project, SHAPES, unproject } from '../lib/world';
+import { BY_ID, COUNTRIES, MAP_EDGE, MAP_H, MAP_PATHS, MAP_W, outline, project, unproject } from '../lib/world';
 
 export type Fill = (id: string) => string | undefined;
 const GREY = 'rgb(255 255 255 / .28)';
@@ -176,6 +177,10 @@ export function Pin({ lon, lat, color = '#d63020' }: { lon: number; lat: number;
 }
 
 const RAD = Math.PI / 180;
+const GRATICULE = [
+  ...Array.from({ length: 12 }, (_, m) => Array.from({ length: 33 }, (_, i): [number, number] => [-180 + m * 30, -80 + i * 5])),
+  ...[-60, -30, 0, 30, 60].map((p) => Array.from({ length: 73 }, (_, i): [number, number] => [-180 + i * 5, p])),
+];
 /** Globe que l'on fait tourner à la main. */
 export function Globe({ fill, focus, spin = 0, className = '', path }: { fill?: Fill; focus?: [number, number] | null; spin?: number; className?: string; path?: [number, number][] }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -190,6 +195,8 @@ export function Globe({ fill, focus, spin = 0, className = '', path }: { fill?: 
     wake.current();
   }, [focus?.[0], focus?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => wake.current(), [fill, path, look]);
+  const repaint = useRef<() => void>(() => {});
+  useEffect(() => repaint.current(), [look]);
   useEffect(() => {
     const c = ref.current!;
     const g = c.getContext('2d')!;
@@ -197,73 +204,97 @@ export function Globe({ fill, focus, spin = 0, className = '', path }: { fill?: 
     let raf = 0;
     let turns = 0;
     let seen = true;
+    let sea = '';
+    const world = globeLands();
     const draw = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Au-delà de 1,5 point par pixel, l'œil ne voit pas la différence mais l'image coûte deux fois plus.
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       const s = c.clientWidth;
       if (s < 20) return;
       if (c.width !== Math.round(s * dpr)) c.width = c.height = Math.round(s * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, s, s);
-      const R = s / 2 - 4;
+      const h = s / 2;
+      const R = h - 4;
       const { lon, lat } = cam.current;
-      const [sl, cl] = [Math.sin(lat * RAD), Math.cos(lat * RAD)];
+      const [sa, ca, so, co] = [Math.sin(lat * RAD), Math.cos(lat * RAD), Math.sin(lon * RAD), Math.cos(lon * RAD)];
+      // Repère de la caméra : droite, haut, vers le joueur.
+      const [rx, ry] = [-so, co];
+      const [ux, uy, uz] = [-sa * co, -sa * so, ca];
+      const [fx, fy, fz] = [ca * co, ca * so, sa];
       const proj = (x: number, y: number): [number, number, number] => {
-        const d = (x - lon) * RAD;
-        const [sy, cy, cd] = [Math.sin(y * RAD), Math.cos(y * RAD), Math.cos(d)];
-        return [cy * Math.sin(d), cl * sy - sl * cy * cd, sl * sy + cl * cy * cd];
+        const k = Math.cos(y * RAD);
+        const [a, b, d] = [k * Math.cos(x * RAD), k * Math.sin(x * RAD), Math.sin(y * RAD)];
+        return [a * rx + b * ry, a * ux + b * uy + d * uz, a * fx + b * fy + d * fz];
       };
-      const sea = getComputedStyle(document.documentElement).getPropertyValue('--sea-light').trim();
+      sea ||= `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--sea-light').trim().split(' ').join(',')})`;
       g.beginPath();
-      g.arc(s / 2, s / 2, R, 0, 7);
-      g.fillStyle = `rgb(${sea.split(' ').join(',')})`;
+      g.arc(h, h, R, 0, 7);
+      g.fillStyle = sea;
       g.fill();
-      g.save();
-      g.clip();
-      g.strokeStyle = 'rgba(255,255,255,.35)';
-      g.lineWidth = 1;
-      const line = (pts: [number, number][]) => {
-        g.beginPath();
+      const add = (pts: [number, number][]) => {
         let on = false;
         for (const [x, y] of pts) {
           const [px, py, z] = proj(x, y);
           if (z < 0) on = false;
-          else if (on) g.lineTo(s / 2 + px * R, s / 2 - py * R);
-          else (g.moveTo(s / 2 + px * R, s / 2 - py * R), (on = true));
+          else if (on) g.lineTo(h + px * R, h - py * R);
+          else (g.moveTo(h + px * R, h - py * R), (on = true));
         }
-        g.stroke();
       };
-      for (let m = -180; m < 180; m += 30) line(Array.from({ length: 33 }, (_, i) => [m, -80 + i * 5]));
-      for (let p = -60; p <= 60; p += 30) line(Array.from({ length: 73 }, (_, i) => [-180 + i * 5, p]));
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      g.lineWidth = 1;
+      g.beginPath();
+      GRATICULE.forEach(add);
+      g.stroke();
+      // Un seul tracé par couleur, puis un seul trait pour toutes les frontières.
+      const paint = props.current.fill;
+      const tints = palette().land;
+      const tones = new Map<string, Path2D>();
+      for (const land of world) {
+        let path: Path2D | undefined;
+        for (const ring of land.rings) {
+          const away = ring.c[0] * fx + ring.c[1] * fy + ring.c[2] * fz;
+          // Terre entièrement de l'autre côté.
+          if (ring.reach > 0 && away < -Math.sqrt(Math.max(0, 1 - ring.reach * ring.reach))) continue;
+          if (!path) {
+            const tone = land.id ? paint?.(land.id) ?? tints[land.tint] : 'rgba(255,255,255,.4)';
+            path = tones.get(tone);
+            if (!path) tones.set(tone, (path = new Path2D()));
+          }
+          const p = ring.p;
+          for (let i = 0; i < p.length; i += 3) {
+            const a = p[i];
+            const b = p[i + 1];
+            const d = p[i + 2];
+            let x = a * rx + b * ry;
+            let y = a * ux + b * uy + d * uz;
+            // Un point caché est ramené sur le bord du disque.
+            if (a * fx + b * fy + d * fz < 0) {
+              const k = 1 / Math.max(0.001, Math.sqrt(x * x + y * y));
+              x *= k;
+              y *= k;
+            }
+            if (i) path.lineTo(h + x * R, h - y * R);
+            else path.moveTo(h + x * R, h - y * R);
+          }
+          path.closePath();
+        }
+      }
       g.strokeStyle = '#10243a';
       g.lineWidth = 0.8;
       g.lineJoin = 'round';
-      const lands = palette().land;
-      for (const shape of SHAPES) {
-        g.beginPath();
-        let any = false;
-        for (const poly of shape.polys) for (const r of poly) {
-          const q = r.map(([x, y]) => proj(x, y));
-          if (!q.some((v) => v[2] > 0)) continue;
-          any = true;
-          q.forEach(([x, y, z], i) => {
-            // Un point caché est ramené sur le bord du disque.
-            const k = z < 0 ? 1 / Math.max(0.001, Math.hypot(x, y)) : 1;
-            if (i) g.lineTo(s / 2 + x * k * R, s / 2 - y * k * R);
-            else g.moveTo(s / 2 + x * k * R, s / 2 - y * k * R);
-          });
-          g.closePath();
-        }
-        if (!any) continue;
-        g.fillStyle = shape.id ? props.current.fill?.(shape.id) ?? lands[shape.tint] : 'rgba(255,255,255,.4)';
-        g.fill('evenodd');
-        g.stroke();
-      }
-      if (props.current.fill) for (const t of SMALL) {
-        const f = props.current.fill(t.id);
+      tones.forEach((path, tone) => {
+        g.fillStyle = tone;
+        g.fill(path, 'evenodd');
+        g.stroke(path);
+      });
+      if (paint) for (const t of SMALL) {
+        const f = paint(t.id);
+        if (!f || f === '#fff') continue;
         const [x, y, z] = proj(t.cap[1], t.cap[0]);
-        if (!f || f === '#fff' || z < 0) continue;
+        if (z < 0) continue;
         g.beginPath();
-        g.arc(s / 2 + x * R, s / 2 - y * R, 5, 0, 7);
+        g.arc(h + x * R, h - y * R, 5, 0, 7);
         g.fillStyle = f;
         g.fill();
         g.stroke();
@@ -272,47 +303,54 @@ export function Globe({ fill, focus, spin = 0, className = '', path }: { fill?: 
         g.setLineDash([7, 6]);
         g.lineWidth = 3;
         g.strokeStyle = '#d63020';
-        line(props.current.path);
+        g.beginPath();
+        add(props.current.path);
+        g.stroke();
         g.setLineDash([]);
       }
-      g.restore();
       g.beginPath();
-      g.arc(s / 2, s / 2, R, 0, 7);
+      g.arc(h, h, R, 0, 7);
       g.lineWidth = 4;
       g.strokeStyle = '#10243a';
       g.stroke();
     };
-    const tick = () => {
+    let last = 0;
+    const tick = (now: number) => {
       raf = 0;
       const v = cam.current;
+      // Durée écoulée, en images de 60 par seconde : même vitesse sur tous les écrans.
+      const dt = last ? Math.min(3, (now - last) / 16.67) : 1;
+      last = now;
       let live = v.drag;
       if (v.to && !v.drag) {
         const dl = ((v.to[0] - v.lon + 540) % 360) - 180;
         const dp = Math.max(-65, Math.min(65, v.to[1])) - v.lat;
-        v.lon += dl * (calm ? 1 : 0.09);
-        v.lat += dp * (calm ? 1 : 0.09);
+        v.lon += dl * (calm ? 1 : 1 - 0.91 ** dt);
+        v.lat += dp * (calm ? 1 : 1 - 0.91 ** dt);
         if (Math.abs(dl) + Math.abs(dp) < 0.3) v.to = null;
         live = true;
       } else if (!v.drag) {
         if (Math.abs(v.vx) + Math.abs(v.vy) > 0.02) {
-          v.lon += v.vx;
-          v.lat = Math.max(-75, Math.min(75, v.lat + v.vy));
-          turns += Math.abs(v.vx);
+          v.lon += v.vx * dt;
+          v.lat = Math.max(-75, Math.min(75, v.lat + v.vy * dt));
+          turns += Math.abs(v.vx) * dt;
           if (turns > 1080) unlock('spin');
-          v.vx *= 0.965;
-          v.vy *= 0.94;
+          v.vx *= 0.965 ** dt;
+          v.vy *= 0.94 ** dt;
           live = true;
         } else if (props.current.spin && !calm) {
           turns = 0;
-          v.lon += props.current.spin;
+          v.lon += props.current.spin * dt;
           live = true;
         }
       }
       draw();
       if (live && seen) raf = requestAnimationFrame(tick);
+      else last = 0;
     };
     const go = () => void (raf ||= requestAnimationFrame(tick));
     wake.current = go;
+    repaint.current = () => ((sea = ''), go());
     let lx = 0;
     let ly = 0;
     const down = (e: PointerEvent) => {

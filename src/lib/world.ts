@@ -49,15 +49,17 @@ export interface Shape {
 }
 const [sx, sy] = raw.s;
 const [ox, oy] = raw.o;
-const arcs: Ring[] = (raw.arcs as [number, number][][]).map((a) => {
+export const ARCS: Ring[] = (raw.arcs as [number, number][][]).map((a) => {
   let x = 0;
   let y = 0;
   return a.map(([dx, dy]) => [(x += dx) * sx + ox, (y += dy) * sy + oy]);
 });
 const ring = (ids: number[]): Ring => ids.flatMap((i, k) => {
-  const pts = i >= 0 ? arcs[i] : [...arcs[~i]].reverse();
+  const pts = i >= 0 ? ARCS[i] : [...ARCS[~i]].reverse();
   return k ? pts.slice(1) : pts;
 });
+/** Formes brutes : listes de numéros d'arcs. */
+export const SHAPE_ARCS = raw.shapes as { id: string; t: number; a: number[][][] }[];
 export const SHAPES: Shape[] = raw.shapes.map((s) => ({ id: s.id, tint: s.t, polys: (s.a as number[][][]).map((p) => p.map(ring)) }));
 export const SHAPE_OF: Record<string, Shape> = Object.fromEntries(SHAPES.filter((s) => s.id).map((s) => [s.id, s]));
 
