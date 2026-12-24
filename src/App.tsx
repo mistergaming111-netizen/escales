@@ -1,5 +1,5 @@
 import { Gamepad2, Menu, Volume2, VolumeX, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Flame } from './components/Days';
 import { SeasonDecor } from './components/Extras';
 import { LiveToast } from './components/LiveToast';
@@ -16,19 +16,37 @@ import { spinsLeft } from './lib/wheel';
 import { setPlayDate } from './lib/random';
 import { packs } from './lib/stamps';
 import { dailyDone, days, deskNews, miles, streak, useStore } from './lib/storage';
-import { FriendMode, SealMode, TrekMode } from './modes/Adventure';
-import { AirlineMode } from './modes/Airline';
-import { Album } from './modes/Album';
-import { ConquestMode } from './modes/Conquest';
-import { BordersMode, FingerMode, PinMode } from './modes/MapGames';
-import { FranceMode } from './modes/France';
-import { DuelMode, HigherMode, TourMode } from './modes/Fun';
-import { GhostMode } from './modes/Ghost';
-import { GuessMode } from './modes/Guess';
 import { Home } from './modes/Home';
-import { NatureMode } from './modes/Nature';
-import { Archives, Atlas, Desk, Passport, Shop } from './modes/Pages';
-import { QuizMode, SortMode } from './modes/Quiz';
+import { page } from './lib/page';
+
+const loadAdventure = () => import('./modes/Adventure');
+const FriendMode = page(loadAdventure, 'FriendMode');
+const SealMode = page(loadAdventure, 'SealMode');
+const TrekMode = page(loadAdventure, 'TrekMode');
+const AirlineMode = page(() => import('./modes/Airline'), 'AirlineMode');
+const Album = page(() => import('./modes/Album'), 'Album');
+const ConquestMode = page(() => import('./modes/Conquest'), 'ConquestMode');
+const loadMapGames = () => import('./modes/MapGames');
+const BordersMode = page(loadMapGames, 'BordersMode');
+const FingerMode = page(loadMapGames, 'FingerMode');
+const PinMode = page(loadMapGames, 'PinMode');
+const FranceMode = page(() => import('./modes/France'), 'FranceMode');
+const loadFun = () => import('./modes/Fun');
+const DuelMode = page(loadFun, 'DuelMode');
+const HigherMode = page(loadFun, 'HigherMode');
+const TourMode = page(loadFun, 'TourMode');
+const GhostMode = page(() => import('./modes/Ghost'), 'GhostMode');
+const GuessMode = page(() => import('./modes/Guess'), 'GuessMode');
+const NatureMode = page(() => import('./modes/Nature'), 'NatureMode');
+const loadPages = () => import('./modes/Pages');
+const Archives = page(loadPages, 'Archives');
+const Atlas = page(loadPages, 'Atlas');
+const Desk = page(loadPages, 'Desk');
+const Passport = page(loadPages, 'Passport');
+const Shop = page(loadPages, 'Shop');
+const loadQuiz = () => import('./modes/Quiz');
+const QuizMode = page(loadQuiz, 'QuizMode');
+const SortMode = page(loadQuiz, 'SortMode');
 
 function parse() {
   const [route, q = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
@@ -127,7 +145,7 @@ export default function App() {
           </div>
         )}
       </nav>
-      <main className="relative z-[1] overflow-x-clip">{screen()}</main>
+      <main className="relative z-[1] overflow-x-clip"><Suspense fallback={<div className="min-h-[80vh]" />}>{screen()}</Suspense></main>
       <footer className="relative z-[1] bg-sea-deep px-4 py-8 text-center text-white/90">
         <p><a href={portalUrl()} className="text-lg font-semibold underline underline-offset-4">{L('Voir les autres jeux de La Borne', 'See the other games on La Borne')}</a></p>
         <p className="mx-auto mt-3 max-w-3xl">{L('Cartes et villes : Natural Earth. Fiches : world-countries (ODbL) et Banque mondiale (CC BY 4.0). Drapeaux : flag-icons. Départements : IGN et INSEE, via france-geojson (Licence ouverte). Les tracés suivent ces sources et ne prennent position sur aucun différend.', 'Maps and cities: Natural Earth. Country files: world-countries (ODbL) and the World Bank (CC BY 4.0). Flags: flag-icons. French departments: IGN and INSEE, via france-geojson (Licence Ouverte). Borders follow these sources and take no position on any dispute.')}</p>

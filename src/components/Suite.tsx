@@ -4,11 +4,13 @@ import { sfx } from '../lib/audio';
 import { L } from '../lib/i18n';
 import { shuffle } from '../lib/random';
 import { dailyDone, statOf } from '../lib/storage';
+import { nextLeg } from '../lib/quad';
 
 const todo = (m: Mode) => !!m.daily && !dailyDone(m.key);
 
 /** Après une partie : un défi du jour encore à faire, et un jeu peu joué. */
 export function Suite() {
+  const leg = nextLeg();
   const [two] = useState(() => {
     const here = window.location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
     const n = (m: Mode) => statOf(m.key).played;
@@ -26,6 +28,7 @@ export function Suite() {
           {m.name}{todo(m) && <span className="font-normal opacity-80"> ({L('défi', 'daily')})</span>}
         </button>
       ))}
+      {leg && <a href={leg.url} className="basis-full font-semibold underline underline-offset-4" data-testid="quad">{L(`Quadruplé du jour, ${leg.done} sur 4 : ${leg.name}, dans ${leg.game}`, `Today’s grand slam, ${leg.done} of 4: ${leg.name}, in ${leg.game}`)}</a>}
     </div>
   );
 }

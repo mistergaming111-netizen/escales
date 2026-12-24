@@ -4,15 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1b6ca8" />
-    <meta name="description" content="Escales : un monde à sortir du brouillard et 18 jeux gratuits pour apprendre la carte. Drapeaux, capitales, contours, villes, avec de nouveaux défis chaque jour." />
+    <meta name="description" content="Escales : 26 jeux gratuits pour apprendre la carte du monde. Drapeaux, capitales, contours, départements, avec un monde à conquérir et de nouveaux défis chaque jour." />
     <title>Escales</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="apple-touch-icon" href="./icone.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Escales" />
+    <meta property="og:description" content="Escales : 26 jeux gratuits pour apprendre la carte du monde. Drapeaux, capitales, contours, départements, avec un monde à conquérir et de nouveaux défis chaque jour." />
+    <meta property="og:url" content="%VITE_SITE%" />
+    <meta property="og:image" content="%VITE_SITE%partage.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html { background: #1b6ca8; }
+      .boot { display: grid; place-content: center; justify-items: center; gap: 1.4rem; min-height: 100vh; min-height: 100svh; margin: 0; color: #ffffff; font: 800 clamp(2.4rem,9vw,4rem) 'Barlow Condensed',sans-serif; }
+      .boot i { width: 9rem; height: 5px; background: linear-gradient(#ffc93c 0 0) 0 0 / 35% 100% no-repeat; animation: boot 1s ease-in-out infinite alternate; }
+      @keyframes boot { to { background-position: 100% 0; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot">Escales<i></i></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
