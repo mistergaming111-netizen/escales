@@ -1,4 +1,5 @@
 import rows from '../data/countries.json';
+import places from '../data/places.json';
 import raw from '../data/world.json';
 import { getLang } from './i18n';
 
@@ -151,10 +152,16 @@ export const MAP_PATHS = SHAPES.map((s) => ({ id: s.id, tint: s.tint, d: pathOf(
 /** Bord du planisphère. */
 export const MAP_EDGE = `M${[...Array.from({ length: 36 }, (_, i) => project(-180, -58 + i * 4).map(f1).join(' ')), ...Array.from({ length: 36 }, (_, i) => project(180, 82 - i * 4).map(f1).join(' '))].join('L')}Z`;
 
-/** Contour d'un seul pays, cadré dans un carré de 100. Les territoires lointains sont laissés de côté. */
-export function outline(id: string): string {
+export interface Frame {
+  d: string;
+  /** Longitude et latitude vers le carré de 100, et retour. */
+  pt: (lon: number, lat: number) => [number, number];
+  inv: (x: number, y: number) => [number, number];
+}
+/** Pays seul, cadré dans un carré de 100. Les territoires lointains sont laissés de côté. */
+export function frame(id: string): Frame | null {
   const shape = SHAPE_OF[id];
-  if (!shape) return '';
+  if (!shape) return null;
   const lon0 = BY_ID[id].at[1];
   const wrap = (x: number) => ((x - lon0 + 540) % 360) - 180;
   const box = (r: Ring) => r.reduce((b, [x, y]) => [Math.min(b[0], wrap(x)), Math.min(b[1], y), Math.max(b[2], wrap(x)), Math.max(b[3], y)], [999, 999, -999, -999]);
@@ -170,10 +177,45 @@ export function outline(id: string): string {
   const w = (all[2] - all[0]) * squeeze;
   const h = all[3] - all[1];
   const k = 92 / Math.max(w, h);
-  return pathOf(keep.flatMap((q) => q.p), (x, y) => [50 + (wrap(x) - (all[0] + all[2]) / 2) * squeeze * k, 50 - (y - midLat) * k]);
+  const mid = (all[0] + all[2]) / 2;
+  const pt = (x: number, y: number): [number, number] => [50 + (wrap(x) - mid) * squeeze * k, 50 - (y - midLat) * k];
+  return { d: pathOf(keep.flatMap((q) => q.p), pt), pt, inv: (x, y) => [lon0 + mid + (x - 50) / squeeze / k, midLat - (y - 50) / k] };
 }
+export const outline = (id: string): string => frame(id)?.d ?? '';
+/** Autres terres dessinées dans le cadre d'un pays. */
+export const around = (id: string, others: string[], pt: Frame['pt']): string => others.map((o) => pathOf((SHAPE_OF[o]?.polys ?? []).flat().filter((r) => {
+  const xs = r.map(([x, y]) => pt(x, y)[0]);
+  return o !== id && Math.max(...xs) > -20 && Math.min(...xs) < 120 && Math.max(...xs.map((v, i) => (i ? Math.abs(v - xs[i - 1]) : 0))) < 400;
+}), pt)).join('');
 /** Pays dont le contour simplifié reste reconnaissable. */
 export const DRAWABLE = COUNTRIES.filter((c) => c.area > 2500 && (SHAPE_OF[c.id]?.polys ?? []).some((p) => p[0].length > 14));
+
+/** Pays sans accès à la mer. */
+export const LANDLOCKED = new Set('AFG AND ARM AUT AZE BDI BFA BLR BOL BTN BWA CAF CHE CZE ETH HUN KAZ KGZ LAO LIE LSO LUX MDA MKD MLI MNG MWI NER NPL PRY RWA SMR SRB SSD SVK SWZ TCD TJK TKM UGA UZB VAT XKX ZMB ZWE'.split(' '));
+
+/* ---------- Villes et liaisons ---------- */
+export interface City {
+  /** Nom français : sert aussi d'identifiant dans la sauvegarde. */
+  id: string;
+  name: string;
+  /** [latitude, longitude] */
+  at: [number, number];
+}
+const RAWCITY = places.cities as unknown as Record<string, [string, string, number, number][]>;
+const cityCache = new Map<string, City[]>();
+/** Cinq villes au plus par pays, toutes visibles dans le cadre du pays. */
+export function citiesOf(id: string): City[] {
+  let list = cityCache.get(id);
+  if (!list) {
+    const f = RAWCITY[id]?.length ? frame(id) : null;
+    list = f ? RAWCITY[id].filter(([, , la, lo]) => f.pt(lo, la).every((v) => v > 2 && v < 98)).slice(0, 5).map(([fr, eng, la, lo]) => ({ id: fr, name: en ? eng : fr, at: [la, lo] })) : [];
+    cityCache.set(id, list);
+  }
+  return list;
+}
+export const SEA = places.sea as Record<string, string[]>;
+/** Pays accessibles depuis un autre, par la terre ou par la mer. */
+export const links = (id: string): string[] => [...BY_ID[id].near, ...SEA[id]];
 
 export const ZONES: { id: Zone; name: string }[] = [
   { id: 'eur', name: 'Europe' }, { id: 'afr', name: en ? 'Africa' : 'Afrique' }, { id: 'asi', name: en ? 'Asia' : 'Asie' }, { id: 'nam', name: en ? 'North America' : 'Amérique du Nord' }, { id: 'sam', name: en ? 'South America' : 'Amérique du Sud' }, { id: 'oce', name: en ? 'Oceania' : 'Océanie' },

@@ -8,8 +8,9 @@ import { useSession } from '../hooks/useSession';
 import { sfx } from '../lib/audio';
 import { L } from '../lib/i18n';
 import { dailyRng, pick, shuffle } from '../lib/random';
+import { rivals } from '../lib/questions';
 import { unlock } from '../lib/storage';
-import { BY_ID, COUNTRIES, FAMOUS, WITH_CAPITAL, zoneName, type Country } from '../lib/world';
+import { BY_ID, COUNTRIES, FAMOUS, LANDLOCKED, WITH_CAPITAL, zoneName, type Country } from '../lib/world';
 import { Dots } from './MapGames';
 
 interface Q {
@@ -21,14 +22,6 @@ interface Q {
   why?: string;
 }
 type Rng = () => number;
-/** Paires de drapeaux que rien ne distingue à l'écran. */
-const SAME = [['TCD', 'ROU'], ['IDN', 'MCO'], ['NLD', 'LUX']];
-const alike = (a: string, b: string) => SAME.some((p) => p.includes(a) && p.includes(b));
-export function rivals(c: Country, pool: Country[], rng: Rng, n = 3): Country[] {
-  const ok = pool.filter((x) => x !== c && !alike(x.id, c.id));
-  const close = shuffle(ok.filter((x) => x.zone === c.zone), rng).slice(0, n - 1);
-  return [...close, ...shuffle(ok.filter((x) => !close.includes(x)), rng)].slice(0, n).filter((x, i, a) => !a.slice(0, i).some((y) => alike(x.id, y.id)));
-}
 const deal = (rng: Rng, known: Country[], all: Country[], n: number) => [...shuffle(known, rng).slice(0, Math.ceil(n * 0.6)), ...shuffle(all.filter((c) => !known.includes(c)), rng).slice(0, Math.floor(n * 0.4))];
 
 function flagsQ(rng: Rng): Q[] {
@@ -94,7 +87,6 @@ function oddQ(rng: Rng): Q[] {
   }
   return out;
 }
-const LANDLOCKED = new Set('AFG AND ARM AUT AZE BDI BFA BLR BOL BTN BWA CAF CHE CZE ETH HUN KAZ KGZ LAO LIE LSO LUX MDA MKD MLI MNG MWI NER NPL PRY RWA SMR SRB SSD SVK SWZ TCD TJK TKM UGA UZB VAT XKX ZMB ZWE'.split(' '));
 
 interface S {
   picks: string[];

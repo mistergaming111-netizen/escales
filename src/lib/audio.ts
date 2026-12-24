@@ -85,6 +85,34 @@ export const sfx = {
     rub(0, 1.7, 0.32, 220, 1700, 0.9);
     tone(92, 0, 1.6, 'sawtooth', 0.06, 185, 0.4);
   },
+  /** Pays conquis : roulement de tampons, puis deux accords d'accordéon. */
+  conquer() {
+    [0, 0.08, 0.15, 0.21].forEach((t, i) => thunk(t, 0.12 + i * 0.07));
+    [[392, 0.3], [523.25, 0.3], [659.25, 0.3], [523.25, 0.52], [659.25, 0.52], [783.99, 0.52]].forEach(([f, t]) => reed(f, t, t > 0.4 ? 0.6 : 0.18, 0.05));
+    bell(0.54, 0.04);
+  },
+  /** Ville allumée : deux sonnettes montantes. */
+  city() {
+    bell(0, 0.035, 1567.98);
+    bell(0.09, 0.045, 2093);
+  },
+  /** Enveloppe que l'on déchire. */
+  tear() {
+    [0, 0.05, 0.11, 0.16, 0.24].forEach((t, i) => rub(t, 0.09, 0.2 - i * 0.02, 2600 + i * 500, 5200, 0.9));
+  },
+  /** Timbre légendaire : une longue montée d'accordéon. */
+  legend() {
+    [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, i) => reed(f, i * 0.07, 0.16, 0.05));
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => reed(f, 0.44, 0.8, 0.032));
+    bell(0.46, 0.05, 2637);
+  },
+  /** Cire qui craque. */
+  crack() {
+    rub(0, 0.03, 0.5, 2400, 700, 2.4);
+    rub(0.045, 0.05, 0.34, 1300, 420, 1.8);
+    tone(210, 0, 0.09, 'triangle', 0.16, 90, 0.002);
+    bell(0.12, 0.03);
+  },
   /** Pièces sur le comptoir. */
   cash() {
     [0, 0.06, 0.13].forEach((t, i) => tone(3100 + i * 420, t, 0.13, 'triangle', 0.08, undefined, 0.002));

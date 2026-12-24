@@ -54,6 +54,20 @@
 @keyframes es-shake { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
 .es-land { cursor: pointer; transition: fill .2s; }
 .es-land:hover { filter: brightness(1.1); }
+@keyframes es-time { to { transform: scaleX(0); } }
+/* Pays dont toutes les villes sont allumées. */
+.es-glow { fill: #fff; pointer-events: none; animation: es-glow 2.6s ease-in-out infinite; }
+@keyframes es-glow { 0%, 100% { opacity: .08; } 50% { opacity: .42; } }
+/* Onde au moment où un pays sort du brouillard. */
+.es-ring { fill: none; stroke: rgb(var(--sun)); stroke-width: 3; pointer-events: none; animation: es-ring 1.1s ease-out 2 both; }
+@keyframes es-ring { from { r: 4px; opacity: 1; } to { r: 60px; opacity: 0; } }
+.es-pop { animation: es-pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes es-pop { from { opacity: 0; transform: scale(.4); } }
+/* Flamme de la série de jours. */
+.es-flame { transform-origin: 50% 90%; animation: es-flame 1.5s ease-in-out infinite alternate; }
+@keyframes es-flame { 0% { transform: scale(1, 1) skewX(-2deg); } 50% { transform: scale(.95, 1.06) skewX(2deg); } 100% { transform: scale(1.03, .97) skewX(-1deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* Plan bleu : un monument dont les morceaux manquent encore. */
+.es-plan * { fill: none !important; stroke: #fff !important; }

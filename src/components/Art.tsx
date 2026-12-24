@@ -8,6 +8,36 @@ const flag = (id: string, x: number, y: number, w: number, turn = 0) => <g key={
 
 /** Vignette de chaque jeu, dessinée avec les vraies formes et les vrais drapeaux. */
 const ART: Record<ModeKey, () => React.ReactNode> = {
+  conquest: () => (
+    <>
+      <g fill="rgb(var(--sea-deep))" stroke="rgb(var(--sea))" strokeWidth="1">{(['ESP', 'ITA', 'GBR'] as const).map((id, i) => <path key={id} d={outline(id)} transform={`translate(${[14, 96, 28][i]} ${[52, 44, -4][i]}) scale(${[0.48, 0.5, 0.5][i]})`} />)}</g>
+      {shape('FRA', 52, 20, 58, '#7cc576')}
+      <path d="M80 50V22l20 7-20 8" fill="#d63020" stroke={K} strokeWidth="2" strokeLinejoin="round" />
+      {[[37, 84], [121, 72], [52, 24]].map(([x, y]) => <text key={x} x={x} y={y} textAnchor="middle" fontFamily="'Barlow Condensed'" fontWeight="800" fontSize="24" fill="#ffc93c" stroke={K} strokeWidth="4" paintOrder="stroke">?</text>)}
+    </>
+  ),
+  trek: () => (
+    <>
+      {shape('NPL', 6, 34, 68, land(0))}{shape('MNG', 78, -8, 74, land(2))}
+      <path d="M40 72C60 84 74 52 92 48S112 36 118 30" fill="none" stroke="#d63020" strokeWidth="3" strokeDasharray="7 5" />
+      <path d="M22 78 40 48l18 30z" fill="#ffc93c" stroke={K} strokeWidth="2" strokeLinejoin="round" /><path d="M34 78l6-16 6 16z" fill={K} />
+      <circle cx="120" cy="76" r="17" fill="#fff" stroke={K} strokeWidth="2.400" /><path d="m120 63 5 13h-10z" fill="#d63020" stroke={K} strokeWidth="1.500" /><path d="m120 89 5-13h-10z" fill="#c4d0dc" stroke={K} strokeWidth="1.500" />
+    </>
+  ),
+  boss: () => (
+    <>
+      <circle cx="80" cy="50" r="42" fill="#ffc93c" stroke={K} strokeWidth="2.400" />
+      <path d="M80 50 116 26c14 22 6 50-14 63z" fill="#e8a81f" stroke={K} strokeWidth="2" />
+      <path d="M80 50 118 24C104 2 64 2 47 22 28 44 36 80 62 90c14 6 30 5 42 0L90 70l4-8z" fill="#c22a1c" stroke={K} strokeWidth="2.400" strokeLinejoin="round" />
+      {shape('ZAF', 56, 24, 46, '#e35a48')}
+    </>
+  ),
+  friend: () => (
+    <>
+      <g transform="rotate(-8 50 52)">{flag('SEN', 14, 24, 62)}</g><g transform="rotate(8 110 52)">{flag('SWE', 84, 24, 62)}</g>
+      <circle cx="80" cy="52" r="19" fill="#fff" stroke={K} strokeWidth="2.400" /><path d="M75 57l10-10M77 45l3-3a6 6 0 0 1 9 9l-3 3M83 59l-3 3a6 6 0 0 1-9-9l3-3" fill="none" stroke="#d63020" strokeWidth="3.600" strokeLinecap="round" />
+    </>
+  ),
   outline: () => shape('ITA', 34, 4, 92, land(0)),
   compass: () => (
     <>

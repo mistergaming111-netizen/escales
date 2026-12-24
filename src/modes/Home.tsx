@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { Flame } from '../components/Days';
 import { Art } from '../components/Art';
 import { Globe } from '../components/maps';
 import { Postmark } from '../components/ui';
 import { GROUPS, MODES, type Mode } from '../data/modes';
 import { sfx } from '../lib/audio';
+import { income, lands, levelOf, reserve } from '../lib/conquest';
 import { L } from '../lib/i18n';
 import { formatDate, todayKey } from '../lib/random';
-import { DAILY, dailyDone, deskNews, miles, rank, read, useStore, visas, todayTasks, mail, flight } from '../lib/storage';
+import { have as stamps, STAMPS } from '../lib/stamps';
+import { DAILY, streak, dailyDone, deskNews, miles, rank, read, useStore, visas, todayTasks, mail, flight } from '../lib/storage';
 import { num } from '../components/ui';
 
 export function Home({ go }: { go: (to: string) => void }) {
@@ -18,16 +21,21 @@ export function Home({ go }: { go: (to: string) => void }) {
   const n = Object.keys(have).length;
   const fill = useMemo(() => (n ? (id: string) => (have[id] ? undefined : '#fbf7ea') : undefined), [n]); // eslint-disable-line react-hooks/exhaustive-deps
   const f = flight();
+  const own = lands();
+  const land = Object.keys(own).length;
+  const gold = Object.values(own).filter((l) => levelOf(l) === 3).length;
+  const cities = Object.values(own).reduce((a, l) => a + l.c.length, 0);
+  const flame = streak();
   return (
     <>
       <section className="relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center px-4 md:grid-cols-[1fr_1.05fr]">
           <div className="relative z-10 pt-10 text-white md:py-20">
             <h1 className="text-[clamp(4.5rem,15vw,10rem)] leading-[0.8] tracking-[-0.02em]">{L('Escales', 'Stopovers')}</h1>
-            <p className="mt-6 max-w-md text-xl leading-relaxed">{L('Quatorze jeux pour apprendre la carte du monde. Chaque pays trouvé vaut un visa dans ton passeport.', 'Fourteen games to learn the map of the world. Every country you find earns a visa in your passport.')}</p>
+            <p className="mt-6 max-w-md text-xl leading-relaxed">{L('Un monde à sortir du brouillard, dix-huit jeux pour l’apprendre. Chaque pays trouvé vaut un visa dans ton passeport.', 'A world to bring out of the fog, eighteen games to learn it. Every country you find earns a visa in your passport.')}</p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <button className="es-btn !px-7 !py-3.5 !text-2xl" onClick={() => go(next?.route ?? 'tour-du-monde')} data-testid="start">{next ? (done ? L(`Continuer : ${next.name}`, `Continue: ${next.name}`) : L('Commencer le défi du jour', 'Start today’s challenge')) : L('Faire un tour du monde', 'Take a world tour')}</button>
-              <button className="es-onsea !py-3 !text-lg" onClick={() => go('passeport')}>{L('Ouvrir mon passeport', 'Open my passport')}</button>
+              <button className="es-onsea !py-3 !text-lg" onClick={() => go('conquete')} data-testid="to-conquest">{land ? L('Reprendre ma conquête', 'Resume my conquest') : L('Partir à la conquête', 'Start the conquest')}</button>
             </div>
             <p className="mt-5 text-white/90">{L(`${done} défis sur ${DAILY.length} terminés aujourd’hui`, `${done} of ${DAILY.length} challenges done today`)}{n > 0 && L(`, ${n} visas sur 197`, `, ${n} of 197 visas`)}</p>
           </div>
@@ -36,7 +44,15 @@ export function Home({ go }: { go: (to: string) => void }) {
       </section>
 
       <div className="relative z-10 mx-auto max-w-6xl space-y-12 px-4 pb-20 pt-8 md:pt-4">
+        {land > 0 && (
+          <button onClick={() => go('conquete')} className="es-sheet flex w-full flex-wrap items-center gap-x-8 gap-y-2 p-5 text-left hover:bg-paper-2" data-testid="land-band">
+            <span className="flex-1 basis-60"><span className="block font-head text-4xl font-extrabold leading-none">{L('Ma conquête', 'My conquest')}</span><span className="mt-3 block h-4 border-2 border-ink bg-paper-3"><span className="block h-full bg-[#7cc576]" style={{ width: `${(land / 197) * 100}%` }} /></span></span>
+            {([[land, L('pays', land === 1 ? 'country' : 'countries')], [gold, L('en or', 'gold')], [cities, L('villes', 'cities')], [`${stamps()}/${STAMPS.length}`, L('timbres', 'stamps')]] as const).map(([v, t]) => <span key={t}><span className="block font-gauge text-2xl font-bold">{v}</span><span className="text-ink-2">{t}</span></span>)}
+            {income() > 0 && reserve() >= 1 && <span className="bg-stamp px-3 py-1 font-semibold text-white">{L(`${num(reserve() - 0.5)} miles à récolter`, `${num(reserve() - 0.5)} miles to collect`)}</span>}
+          </button>
+        )}
         <button onClick={() => go('comptoir')} className="es-sheet flex w-full flex-wrap items-center gap-x-8 gap-y-2 p-5 text-left hover:bg-paper-2" data-testid="desk-band">
+          <span className="flex items-center gap-1"><Flame n={flame} className="h-14 w-12" /><span className="font-gauge text-2xl font-bold">{flame}</span></span>
           <span className="flex-1 basis-60"><span className="block font-head text-4xl font-extrabold leading-none">{L('Le comptoir', 'The travel desk')}</span><span className="mt-1 block text-lg text-ink-2">{f ? (f.back <= Date.now() ? L('Ton avion vient de se poser.', 'Your plane has just landed.') : L('Ton avion est en vol.', 'Your plane is in the air.')) : mail().open ? L('Ton avion attend une destination.', 'Your plane is waiting for a destination.') : L('Du courrier t’attend, avec des miles dedans.', 'There’s mail for you, with miles inside.')}</span></span>
           <span><span className="block font-gauge text-2xl font-bold">{num(miles())}</span><span className="text-ink-2">miles</span></span>
           <span><span className="block font-gauge text-2xl font-bold">{todayTasks().filter((t) => t.got >= t.goal).length}/3</span><span className="text-ink-2">{L('missions du jour', 'missions today')}</span></span>
@@ -45,7 +61,7 @@ export function Home({ go }: { go: (to: string) => void }) {
         {GROUPS.map((gr) => (
           <section key={gr.id}>
             <h2 className="mb-4 text-4xl text-white">{gr.name}</h2>
-            <div className={`grid grid-cols-2 gap-3 sm:gap-5 ${gr.id === 'guess' || gr.id === 'quiz' ? 'lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
+            <div className={`grid grid-cols-2 gap-3 sm:gap-5 ${gr.id !== 'map' && gr.id !== 'fun' ? 'lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
               {MODES.filter((m) => m.group === gr.id).map((m) => <Tile key={m.key} m={m} go={go} />)}
             </div>
           </section>

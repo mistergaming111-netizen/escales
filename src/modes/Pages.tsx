@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion';
 import { Check, Lock, Mail, Pencil, Plane, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { DaysPanel } from '../components/Days';
+import { Till } from './Conquest';
 import { arc, Globe, Outline, WorldMap } from '../components/maps';
 import { clock, Flag, Modal, num, Postmark, SavePanel, SearchBox } from '../components/ui';
 import { DESTINATIONS, factOf } from '../data/facts';
 import { MODES } from '../data/modes';
 import { sfx } from '../lib/audio';
+import { income, lands, levelOf, MEDALS } from '../lib/conquest';
 import { L } from '../lib/i18n';
 import { buy, cover, COVERS, INKS, MAPS, owned, wear, worn, type Ware } from '../lib/look';
 import { archiveDays, formatDate, hashString } from '../lib/random';
@@ -30,6 +33,7 @@ export function CountrySheet({ c, onClose, onPick }: { c: Country | null; onClos
   }, [c]);
   const k = c ?? keep;
   const visa = k && visas()[k.id];
+  const land = k && lands()[k.id];
   return (
     <Modal open={!!c} onClose={onClose} title={k?.name ?? ''} wide>
       {k && (
@@ -43,6 +47,7 @@ export function CountrySheet({ c, onClose, onPick }: { c: Country | null; onClos
             <dl className="divide-y-2 divide-ink-3 text-lg">
               {[[L('Capitale', 'Capital'), CAPITAL_NOTE[k.id] ?? k.capital], [L('Région', 'Region'), `${zoneName(k.zone)}, ${k.sub}`], [L('Population', 'Population'), num(k.pop)], [L('Superficie', 'Area'), `${num(k.area)} km²`], [L('Langues', 'Languages'), k.languages.join(', ')], [L('Monnaie', 'Currency'), k.currencies.join(', ')]].map(([a, b]) => <div key={a} className="flex gap-4 py-2.5"><dt className="w-28 shrink-0 text-ink-2">{a}</dt><dd className="font-semibold">{b}</dd></div>)}
             </dl>
+            {land && <p className="mt-4 text-lg font-semibold">{L('Conquête :', 'Conquest:')} {MEDALS[levelOf(land)]}</p>}
             {factOf(k.id) && <p className="mt-4 bg-paper-2 p-4 text-lg">{factOf(k.id)}</p>}
             {k.near.length > 0 && <><h3 className="mb-2 mt-5 text-2xl">{L('Voisins', 'Neighbours')}</h3><div className="flex flex-wrap gap-2">{k.near.map((n) => <button key={n} onClick={() => (sfx.paper(), onPick(BY_ID[n]))} className="flex items-center gap-2 border-2 border-ink-3 px-2.5 py-1.5 font-semibold hover:border-ink"><Flag id={n} className="h-4 w-6" /> {BY_ID[n].name}</button>)}</div></>}
           </div>
@@ -127,7 +132,7 @@ export function Passport({ go }: { go: Go }) {
       <div className="es-sheet overflow-x-auto p-5">
         <table className="w-full min-w-[520px] text-left text-lg">
           <thead><tr className="border-b-2 border-ink">{[L('Jeu', 'Game'), L('Parties', 'Played'), L('Gagnées', 'Won'), L('Série', 'Streak'), L('Meilleure série', 'Best streak')].map((h) => <th key={h} className="py-1.5 pr-3 font-semibold">{h}</th>)}</tr></thead>
-          <tbody>{MODES.map((m) => { const s = statOf(m.key); return <tr key={m.key} className="border-b border-ink-3"><td className="py-1.5 pr-3"><button className="font-semibold hover:underline" onClick={() => go(m.route)}>{m.name}</button></td><td className="font-gauge">{s.played}</td><td className="font-gauge">{s.won}</td><td className="font-gauge">{m.daily ? s.streak : ''}</td><td className="font-gauge">{m.daily ? s.max : m.key === 'duel' ? '' : s.best}</td></tr>; })}</tbody>
+          <tbody>{MODES.map((m) => { const s = statOf(m.key); return <tr key={m.key} className="border-b border-ink-3"><td className="py-1.5 pr-3"><button className="font-semibold hover:underline" onClick={() => go(m.route)}>{m.name}</button></td><td className="font-gauge">{s.played}</td><td className="font-gauge">{s.won}</td><td className="font-gauge">{m.daily ? s.streak : ''}</td><td className="font-gauge">{m.daily ? s.max : ['duel', 'boss', 'friend', 'conquest'].includes(m.key) ? '' : s.best}</td></tr>; })}</tbody>
         </table>
       </div>
 
@@ -165,7 +170,8 @@ export function Desk() {
   const nextPlane = PLANES.find((p) => !planes().includes(p.id));
   return (
     <Wrap>
-      <Head title={L('Le comptoir', 'The travel desk')} text={L('Tout ce qui rapporte des miles, même quand tu ne joues pas.', 'Everything that earns miles, even when you’re not playing.')} right={<Purse />} />
+      <Head title={L('Le comptoir', 'The travel desk')} text={L('Tout ce qui rapporte des miles, même quand tu ne joues pas.', 'Everything that earns miles, even when you’re not playing.')} right={<div className="flex flex-wrap gap-3">{income() > 0 && <Till />}<Purse /></div>} />
+      <div className="mb-6"><DaysPanel /></div>
       <div className="es-sheet grid grid-cols-1 gap-6 p-5 md:grid-cols-[1fr_1.1fr]" data-testid="flights">
         <Globe focus={focus} path={path} className="mx-auto max-w-[400px]" />
         <div>

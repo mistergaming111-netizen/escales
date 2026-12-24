@@ -222,7 +222,7 @@ export function FeatToast() {
   useEffect(() => {
     if (!cur) return;
     window.setTimeout(() => sfx.bell(), 350);
-    const id = window.setTimeout(() => setQueue((q) => q.slice(1)), 3600);
+    const id = window.setTimeout(() => setQueue((q) => q.slice(1)), cur.note ? 2600 : 3600);
     return () => window.clearTimeout(id);
   }, [cur]);
   return (
@@ -234,7 +234,7 @@ export function FeatToast() {
               <Award className="h-8 w-8 text-stamp" />
               <div>
                 <p className="font-head text-2xl font-bold leading-none">{cur.name}</p>
-                <p className="text-ink-2">{cur.text} {L('+40 miles', '+40 miles')}</p>
+                <p className="text-ink-2">{cur.text}{!cur.note && ` ${L('+40 miles', '+40 miles')}`}</p>
               </div>
             </div>
           </motion.div>

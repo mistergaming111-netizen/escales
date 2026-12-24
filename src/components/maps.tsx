@@ -20,19 +20,19 @@ export function Outline({ id, className = '', fill = 'rgb(var(--land-0, 246 196 
   );
 }
 
-const Lands = memo(function Lands({ fill, hover }: { fill?: Fill; hover: boolean }) {
+const Lands = memo(function Lands({ fill, hover, edge, rest = GREY }: { fill?: Fill; hover: boolean; edge?: Fill; rest?: string }) {
   return (
     <g stroke="#10243a" strokeWidth=".7" strokeLinejoin="round" clipPath="url(#es-edge)">
       <clipPath id="es-edge"><path d={MAP_EDGE} /></clipPath>
       {MAP_PATHS.map((p, i) => (
-        <path key={i} d={p.d} data-id={p.id} vectorEffect="non-scaling-stroke" className={hover && p.id ? 'es-land' : ''} style={{ fill: p.id ? fill?.(p.id) ?? `var(--land-${p.tint})` : GREY }} />
+        <path key={i} d={p.d} data-id={p.id} vectorEffect="non-scaling-stroke" className={hover && p.id ? 'es-land' : ''} style={{ fill: p.id ? fill?.(p.id) ?? `var(--land-${p.tint})` : rest, stroke: p.id ? edge?.(p.id) : edge && rest }} />
       ))}
     </g>
   );
 });
 
 /** Planisphère : glisser pour se déplacer, molette, pincement ou boutons pour zoomer. */
-export function WorldMap({ fill, onPick, children, className = 'aspect-[16/10]', focus, small = true, smallFill }: {
+export function WorldMap({ fill, onPick, children, className = 'aspect-[16/10]', focus, small = true, smallFill, edge, rest }: {
   fill?: Fill;
   onPick?: (id: string, lon: number, lat: number) => void;
   /** Repères ajoutés par-dessus, en coordonnées de carte. */
@@ -42,6 +42,9 @@ export function WorldMap({ fill, onPick, children, className = 'aspect-[16/10]',
   focus?: [number, number, number] | null;
   small?: boolean;
   smallFill?: Fill;
+  /** Couleur des frontières, et des terres hors jeu. */
+  edge?: Fill;
+  rest?: string;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const view = useRef({ x: 0, y: 0, k: 1 });
@@ -139,9 +142,10 @@ export function WorldMap({ fill, onPick, children, className = 'aspect-[16/10]',
         }}
       >
         <g fill="none" stroke="rgb(255 255 255 / .16)" strokeWidth="1">{GRID.map((d) => <path key={d} d={d} vectorEffect="non-scaling-stroke" />)}</g>
-        <Lands fill={fill} hover={!!onPick} />
+        <Lands fill={fill} hover={!!onPick} edge={edge} rest={rest} />
         {small && SMALL.map((c) => {
           const [x, y] = project(c.cap[1], c.cap[0]);
+          if (paint?.(c.id) === 'none') return null;
           return <circle key={c.id} cx={x} cy={y} r="4.4" data-id={c.id} stroke="#10243a" strokeWidth="1" vectorEffect="non-scaling-stroke" className={onPick ? 'es-land' : ''} style={{ fill: paint?.(c.id) ?? '#fff', transform: 'scale(var(--dot))', transformOrigin: `${x}px ${y}px` }} />;
         })}
         {children}
@@ -196,6 +200,7 @@ export function Globe({ fill, focus, spin = 0, className = '', path }: { fill?: 
     const draw = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const s = c.clientWidth;
+      if (s < 20) return;
       if (c.width !== Math.round(s * dpr)) c.width = c.height = Math.round(s * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, s, s);

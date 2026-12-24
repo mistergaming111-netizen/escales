@@ -1,8 +1,19 @@
 # Escales
 
-14 jeux quotidiens pour apprendre la carte du monde, en français et en anglais (*Stopovers*).
+18 jeux pour apprendre la carte du monde, en français et en anglais (*Stopovers*).
 
-## Les jeux
+## L'aventure
+
+| Jeu | Principe |
+| --- | --- |
+| **Conquête** | Le monde est dans le brouillard. Une épreuve réussie dégage un pays voisin, jusqu'aux 197. |
+| **Expédition** | Une route à choisir étape par étape, trois vies, des objets à ramasser. |
+| **Les six sceaux** | Une grande épreuve par continent, avec un bonus permanent à la clé. |
+| **Défi entre amis** | Un lien à envoyer : dix questions identiques, scores comparés, sans compte ni serveur. |
+
+Dans la conquête, chaque pays se perfectionne : bronze, argent puis or en réussissant ses examens (drapeau, capitale, contour, voisins), et ses villes s'allument quand on les place au bon endroit. Les pays conquis rapportent des miles, même en dehors des parties.
+
+## Les autres jeux
 
 | Jeu | Principe |
 | --- | --- |
@@ -24,6 +35,8 @@ Onze jeux ont un défi du jour, identique pour tout le monde. Les 30 derniers jo
 
 ## Et aussi
 
+- Un **album** de 72 timbres à trouver dans des pochettes, et 20 monuments à bâtir morceau par morceau
+- Une **série de jours** avec calendrier, cadeaux et jokers
 - Un **passeport** où chaque pays trouvé laisse un visa tamponné
 - Le **comptoir** : vols en temps réel, cartes postales, courrier du jour et trois missions quotidiennes
 - Un **atlas** des 197 pays, avec fiche, contour et voisins
@@ -42,16 +55,16 @@ Il faut Node.js 20 ou plus récent.
 npm install
 npm run dev      # http://localhost:5183
 npm run build    # vérifie les types et construit le site dans dist/
-npm run data     # régénère la carte, les fiches et les drapeaux
+npm run data     # régénère la carte, les fiches, les drapeaux et les villes
 ```
 
 Le workflow `.github/workflows/deploy.yml` publie le site sur GitHub Pages à chaque envoi sur `main`.
 
 ## Sources
 
-- Cartes : [Natural Earth](https://www.naturalearthdata.com), domaine public, via `world-atlas`
+- Cartes : [Natural Earth](https://www.naturalearthdata.com), domaine public, via `world-atlas`. Villes et position des capitales : même source
 - Fiches des pays : [world-countries](https://github.com/mledoze/countries), licence ODbL 1.0. Le fichier `src/data/countries.json` en est dérivé et reste sous cette licence
-- Population et position des capitales : [Banque mondiale](https://data.worldbank.org), CC BY 4.0
+- Population : [Banque mondiale](https://data.worldbank.org), CC BY 4.0
 - Drapeaux : [flag-icons](https://github.com/lipis/flag-icons), licence MIT
 
 La liste compte les 193 États membres de l'ONU, le Vatican, la Palestine, le Kosovo et Taïwan. Les tracés suivent ces sources et ne prennent position sur aucun différend.

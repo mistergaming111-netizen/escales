@@ -3,7 +3,7 @@ import { L } from './i18n';
 import { isArchive, playKey, todayKey, yesterdayKey, hashString, mulberry32, shuffle } from './random';
 import { COUNTRIES, ZONES, BY_ID, type Zone } from './world';
 
-export type ModeKey = 'outline' | 'compass' | 'pieces' | 'borders' | 'identity' | 'finger' | 'pin' | 'flags' | 'capitals' | 'odd' | 'sort' | 'higher' | 'tour' | 'duel';
+export type ModeKey = 'outline' | 'compass' | 'pieces' | 'borders' | 'identity' | 'finger' | 'pin' | 'flags' | 'capitals' | 'odd' | 'sort' | 'higher' | 'tour' | 'duel' | 'conquest' | 'boss' | 'trek' | 'friend';
 
 /* ---------- Lecture et écriture ---------- */
 const subs = new Set<() => void>();
@@ -63,6 +63,59 @@ export function rank() {
   return { i, name: RANKS[i], from: STEPS[i], to: STEPS[i + 1] ?? null, score: s };
 }
 
+/* ---------- Série de jours ---------- */
+export interface Days {
+  last: string;
+  n: number;
+  best: number;
+  /** Jokers en réserve : chacun rattrape un jour manqué. */
+  jokers: number;
+  saved: string[];
+  /** Cadeaux gagnés et pas encore ouverts (3, 7 ou 30). */
+  gifts: number[];
+}
+export const MAX_JOKERS = 2;
+const serial = (k: string) => Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8))) / 86_400_000;
+const shift = (k: string, d: number) => new Date((serial(k) + d) * 86_400_000).toISOString().slice(0, 10);
+export const playedOn = (k: string) => read<string[]>(`played:${k}`, []).length > 0;
+export function days(): Days {
+  const d = read<Days | null>('days', null);
+  if (d) return d;
+  // Première lecture : les jours déjà joués comptent.
+  const today = todayKey();
+  const last = playedOn(today) ? today : shift(today, -1);
+  let n = 0;
+  while (playedOn(shift(last, -n))) n++;
+  return { last: n ? last : '', n, best: n, jokers: 1, saved: [], gifts: [] };
+}
+/** Longueur de la série en cours, zéro si elle est perdue. */
+export function streak(): number {
+  const d = days();
+  return d.last && serial(todayKey()) - serial(d.last) <= 1 + d.jokers ? d.n : 0;
+}
+function touchDay() {
+  const today = todayKey();
+  const d = days();
+  if (d.last === today && read('days', null)) return;
+  const away = d.last ? serial(today) - serial(d.last) : 99;
+  if (away > 0) {
+    const missed = away - 1;
+    if (missed > 0 && missed <= d.jokers) {
+      d.jokers -= missed;
+      for (let i = 1; i <= missed; i++) d.saved = [...d.saved, shift(d.last, i)].slice(-40);
+    } else if (missed > 0) d.n = 0;
+    d.n++;
+    const step = ((d.n - 1) % 30) + 1;
+    if ([3, 7, 30].includes(step)) d.gifts = [...d.gifts, step];
+    if (d.n % 7 === 0) d.jokers = Math.min(MAX_JOKERS, d.jokers + 1);
+  }
+  d.last = today;
+  d.best = Math.max(d.best, d.n);
+  write('days', d);
+  if (d.n >= 7) unlock('day7');
+  if (d.n >= 30) unlock('day30');
+}
+
 /* ---------- Défis du jour ---------- */
 export const loadDaily = <T,>(m: ModeKey): T | null => read<T | null>(`day:${m}:${playKey()}`, null);
 export const saveDaily = (m: ModeKey, s: unknown) => write(`day:${m}:${playKey()}`, s);
@@ -77,7 +130,7 @@ export interface Task {
   test: (r: ResultInput) => number;
 }
 const quiz: ModeKey[] = ['flags', 'capitals', 'odd', 'sort'];
-const maps: ModeKey[] = ['finger', 'pin', 'tour', 'borders', 'compass'];
+const maps: ModeKey[] = ['finger', 'pin', 'tour', 'borders', 'compass', 'conquest'];
 const TASKS: Task[] = [
   { id: 'win3', text: L('Gagne 3 parties', 'Win 3 games'), goal: 3, pay: 90, test: (r) => (r.won ? 1 : 0) },
   { id: 'visa4', text: L('Fais tamponner 4 nouveaux visas', 'Collect 4 new visas'), goal: 4, pay: 110, test: (r) => (r.found ?? []).filter((c) => !visas()[c]).length },
@@ -85,6 +138,8 @@ const TASKS: Task[] = [
   { id: 'quiz2', text: L('Joue 2 quiz', 'Play 2 quizzes'), goal: 2, pay: 70, test: (r) => (quiz.includes(r.mode) ? 1 : 0) },
   { id: 'pts250', text: L('Gagne 250 points', 'Earn 250 points'), goal: 250, pay: 100, test: (r) => r.points },
   { id: 'day3', text: L('Termine 3 défis du jour', 'Finish 3 daily challenges'), goal: 3, pay: 100, test: (r) => (r.daily ? 1 : 0) },
+  { id: 'land2', text: L('Conquiers 2 pays', 'Conquer 2 countries'), goal: 2, pay: 90, test: (r) => (r.mode === 'conquest' && r.won ? 1 : 0) },
+  { id: 'trek', text: L('Pars en expédition', 'Go on an expedition'), goal: 1, pay: 80, test: (r) => (r.mode === 'trek' ? 1 : 0) },
   { id: 'four', text: L('Joue à 4 jeux différents', 'Play 4 different games'), goal: 4, pay: 110, test: (r) => (read<string[]>(`played:${todayKey()}`, []).includes(r.mode) ? 0 : 1) },
 ];
 export function todayTasks() {
@@ -163,6 +218,8 @@ export const deskNews = () => (mail().open ? 0 : 1) + (flight() && flight()!.bac
 
 /* ---------- Succès ---------- */
 export interface Feat {
+  /** Simple annonce : ce n'est pas un succès. */
+  note?: boolean;
   id: string;
   name: string;
   text: string;
@@ -202,11 +259,33 @@ export const FEATS: Feat[] = [
   f('music', L('Musique d’ambiance', 'Mood music'), L('Lancer la musique.', 'Start the music.')),
   f('backup', L('Double du passeport', 'Passport copy'), L('Enregistrer une sauvegarde.', 'Save a backup.')),
   f('duel', L('À deux, c’est mieux', 'Better together'), L('Finir un duel.', 'Finish a duel.')),
+  f('land10', L('Premières terres', 'First lands'), L('Conquérir 10 pays.', 'Conquer 10 countries.')),
+  f('land50', L('Carte de visite', 'Calling card'), L('Conquérir 50 pays.', 'Conquer 50 countries.')),
+  f('land100', L('Terres connues', 'Known lands'), L('Conquérir 100 pays.', 'Conquer 100 countries.')),
+  f('land197', L('Plus de brouillard', 'No fog left'), L('Conquérir les 197 pays.', 'Conquer all 197 countries.')),
+  f('gold1', L('Ruée vers l’or', 'Gold rush'), L('Amener un pays au niveau or.', 'Take a country to gold level.')),
+  f('gold25', L('Réserve d’or', 'Gold reserve'), L('Amener 25 pays au niveau or.', 'Take 25 countries to gold level.')),
+  f('gold197', L('L’âge d’or', 'The golden age'), L('Amener le monde entier au niveau or.', 'Take the whole world to gold level.')),
+  f('shine1', L('Tout est allumé', 'All lit up'), L('Trouver toutes les villes d’un pays.', 'Find every city in a country.')),
+  f('shine20', L('Vu de l’espace', 'Seen from space'), L('Trouver toutes les villes de 20 pays.', 'Find every city in 20 countries.')),
+  f('monu1', L('Première pierre', 'First stone'), L('Achever un monument.', 'Complete a monument.')),
+  f('monu20', L('Bâtisseur du monde', 'World builder'), L('Achever les 20 monuments.', 'Complete all 20 monuments.')),
+  f('seal1', L('Sceau brisé', 'Broken seal'), L('Briser le sceau d’un continent.', 'Break a continent’s seal.')),
+  f('seal6', L('Les six sceaux', 'The six seals'), L('Briser les six sceaux.', 'Break all six seals.')),
+  f('trek10', L('Camp de base', 'Base camp'), L('Atteindre l’étape 10 en expédition.', 'Reach stop 10 on an expedition.')),
+  f('trek25', L('Au bout de la piste', 'End of the trail'), L('Atteindre l’étape 25 en expédition.', 'Reach stop 25 on an expedition.')),
+  f('album36', L('Philatéliste', 'Stamp collector'), L('Réunir 36 timbres différents.', 'Collect 36 different stamps.')),
+  f('album72', L('Album complet', 'Full album'), L('Réunir les 72 timbres.', 'Collect all 72 stamps.')),
+  f('day7', L('Flamme du voyageur', 'Traveller’s flame'), L('Jouer 7 jours de suite.', 'Play 7 days in a row.')),
+  f('day30', L('Un mois en route', 'A month on the road'), L('Jouer 30 jours de suite.', 'Play 30 days in a row.')),
+  f('friend', L('Carte de vœux', 'Greetings card'), L('Finir un défi envoyé par lien.', 'Finish a challenge sent by link.')),
   f('spin', L('Tête qui tourne', 'Dizzy'), L('Faire tourner le globe comme une toupie.', 'Spin the globe like a top.'), true),
   f('zero', L('Null Island', 'Null Island'), L('Planter une épingle tout près du point 0°, 0°.', 'Drop a pin right by the point 0°, 0°.'), true),
 ];
 const toast = new Set<(x: Feat) => void>();
 export const onFeat = (fn: (x: Feat) => void) => (toast.add(fn), () => void toast.delete(fn));
+/** Annonce brève en bas de l'écran. */
+export const announce = (name: string, text: string) => toast.forEach((fn) => fn({ id: `${name}${text}`, name, text, note: true }));
 export const feats = (): string[] => read('feats', []);
 export function unlock(id: string) {
   const x = FEATS.find((q) => q.id === id);
@@ -228,12 +307,16 @@ export interface ResultInput {
   mark?: number;
 }
 export const DAILY: ModeKey[] = ['outline', 'compass', 'pieces', 'borders', 'identity', 'finger', 'pin', 'flags', 'capitals', 'odd', 'sort'];
+const after = new Set<(r: ResultInput) => void>();
+/** Appelé après chaque partie enregistrée. */
+export const onResult = (fn: (r: ResultInput) => void) => void after.add(fn);
 export function recordResult(r: ResultInput) {
   const day = todayKey();
   const s = read(`tasks:${day}`, { got: [0, 0, 0], paid: [false, false, false] });
   todayTasks().forEach((t, i) => (s.got[i] += t.test(r)));
   write(`tasks:${day}`, s);
   write(`played:${day}`, [...new Set([...read<string[]>(`played:${day}`, []), r.mode])]);
+  touchDay();
 
   const all = modeStats();
   const m = statOf(r.mode);
@@ -265,6 +348,7 @@ export function recordResult(r: ResultInput) {
   if (m.streak >= 3) unlock('st3');
   if (m.streak >= 7) unlock('st7');
   if (DAILY.every((k) => dailyDone(k) || (k === r.mode && r.daily))) unlock('all12');
+  after.forEach((fn) => fn(r));
 }
 export const zoneCount = (z: Zone) => {
   const v = visas();

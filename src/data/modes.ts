@@ -1,13 +1,12 @@
 import { L } from '../lib/i18n';
 import type { ModeKey } from '../lib/storage';
 
-export type Page = 'home' | 'passeport' | 'atlas' | 'comptoir' | 'boutique' | 'archives';
 export interface Mode {
   key: ModeKey;
   route: string;
   name: string;
   text: string;
-  group: 'guess' | 'map' | 'quiz' | 'fun';
+  group: 'quest' | 'guess' | 'map' | 'quiz' | 'fun';
   daily: boolean;
   help: string[];
   /** Couleur du fond de l'illustration : numéro dans la palette de la carte. */
@@ -15,6 +14,25 @@ export interface Mode {
 }
 const m = (key: ModeKey, route: string, group: Mode['group'], tint: number, name: string, text: string, help: string[], daily = true): Mode => ({ key, route, group, tint, name, text, help, daily });
 export const MODES: Mode[] = [
+  m('conquest', 'conquete', 'quest', 2, L('Conquête', 'Conquest'), L('Le monde est dans le brouillard. Découvre-le pays par pays.', 'The world is in fog. Uncover it country by country.'), [
+    L('Touche un pays marqué d’un point d’interrogation : reconnais-le, trouve son drapeau et sa capitale. Deux bonnes réponses sur trois et il est à toi.', 'Tap a country with a question mark: recognise it, find its flag and its capital. Two right answers out of three and it’s yours.'),
+    L('Chaque pays conquis ouvre la route vers ses voisins, par la terre ou par la mer.', 'Every country you conquer opens the way to its neighbours, by land or by sea.'),
+    L('Quatre examens font monter un pays : bronze, argent, puis or. Ses villes s’allument quand tu les places sur la carte.', 'Four exams take a country up: bronze, silver, then gold. Its cities light up when you place them on the map.'),
+    L('Tes pays rapportent des miles jour et nuit. La réserve se remplit pendant douze heures : pense à récolter.', 'Your countries earn miles day and night. The reserve fills for twelve hours, so remember to collect.')], false),
+  m('trek', 'expedition', 'quest', 0, L('Expédition', 'Expedition'), L('Choisis ta route, garde tes vies, va le plus loin possible.', 'Pick your road, keep your lives, go as far as you can.'), [
+    L('À chaque étape, trois pays et trois questions différentes. Les triangles indiquent la difficulté.', 'At each stop, three countries and three different questions. The triangles show how hard they are.'),
+    L('Une mauvaise réponse coûte une vie, mais le voyage continue tant qu’il t’en reste.', 'A wrong answer costs a life, but the journey goes on while you have any left.'),
+    L('La boussole retire deux mauvaises réponses. La longue-vue change la question. Un bivouac t’attend toutes les cinq étapes.', 'The compass removes two wrong answers. The spyglass swaps the question. There’s a camp every five stops.'),
+    L('Le chronomètre arrive à la onzième étape.', 'The timer starts at stop eleven.')], false),
+  m('boss', 'sceaux', 'quest', 1, L('Les six sceaux', 'The six seals'), L('Une grande épreuve par continent, trois vies.', 'One big trial per continent, three lives.'), [
+    L('Conquiers 40 % d’un continent pour pouvoir attaquer son sceau.', 'Conquer 40% of a continent to be able to challenge its seal.'),
+    L('Douze bonnes réponses brisent la cire. À la troisième erreur, elle se referme.', 'Twelve right answers break the wax. At the third mistake it closes up again.'),
+    L('Les questions deviennent plus dures et le temps plus court.', 'Questions get harder and time gets shorter.'),
+    L('Chaque sceau brisé donne un avantage permanent.', 'Every broken seal gives you a permanent advantage.')], false),
+  m('friend', 'defi', 'quest', 4, L('Défi entre amis', 'Friend challenge'), L('Envoie un lien : dix questions, les mêmes pour vous deux.', 'Send a link: ten questions, the same for both of you.'), [
+    L('Joue tes dix questions, puis envoie le lien. Ton ami joue les mêmes et vos résultats se comparent.', 'Play your ten questions, then send the link. Your friend plays the same ones and your results are compared.'),
+    L('À score égal, le plus rapide gagne. Le temps de lecture des corrections ne compte pas.', 'If scores are level, the faster one wins. Time spent reading corrections doesn’t count.'),
+    L('Aucun compte, aucun serveur : le lien contient les questions et le score.', 'No account, no server: the link holds the questions and the score.')], false),
   m('outline', 'contours', 'guess', 1, L('Contours', 'Outlines'), L('Un pays, sans son nom ni ses voisins.', 'One country, no name, no neighbours.'), [
     L('Trouve le pays à partir de sa forme, en 6 essais.', 'Find the country from its shape, in 6 guesses.'), L('Chaque erreur t’indique la distance et la direction à suivre.', 'Each miss gives you the distance and direction to follow.'), L('Le continent apparaît après trois erreurs, la capitale après cinq.', 'The continent appears after three misses, the capital after five.')]),
   m('compass', 'chaud-froid', 'guess', 4, L('Chaud ou froid', 'Hot or cold'), L('Le globe rougit quand tu approches.', 'The globe turns red as you get closer.'), [
@@ -39,6 +57,7 @@ export const MODES: Mode[] = [
 ];
 export const MODE_BY_ROUTE = Object.fromEntries(MODES.map((x) => [x.route, x])) as Record<string, Mode>;
 export const GROUPS = [
+  { id: 'quest', name: L('L’aventure', 'The adventure') },
   { id: 'guess', name: L('Trouver le pays', 'Find the country') },
   { id: 'map', name: L('Sur la carte', 'On the map') },
   { id: 'quiz', name: L('Quiz', 'Quizzes') },

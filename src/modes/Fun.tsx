@@ -10,7 +10,7 @@ import { L } from '../lib/i18n';
 import { pick, shuffle } from '../lib/random';
 import { recordResult, statOf, unlock } from '../lib/storage';
 import { byName, COUNTRIES, FAMOUS, fold, ZONES, type Country, type Zone } from '../lib/world';
-import { rivals } from './Quiz';
+import { rivals } from '../lib/questions';
 
 /* ---------- Plus ou moins ---------- */
 const metric = { pop: { name: L('Population', 'Population'), of: (c: Country) => c.pop, unit: L('habitants', 'people') }, area: { name: L('Superficie', 'Area'), of: (c: Country) => c.area, unit: 'km²' } };
