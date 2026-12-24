@@ -71,3 +71,12 @@
 }
 /* Plan bleu : un monument dont les morceaux manquent encore. */
 .es-plan * { fill: none !important; stroke: #fff !important; }
+/* Colis en vol, ou lieu à découvrir : un battement régulier. */
+.es-beat { animation: es-beat 1.3s ease-in-out infinite; }
+@keyframes es-beat { 50% { opacity: .45; transform: scale(1.18); } }
+.es-spot { cursor: pointer; transition: stroke .15s, fill .15s; }
+g:hover > .es-spot { stroke: #fff; }
+/* Décor de l'escale de saison. */
+.es-fall { position: absolute; top: -40px; animation: es-fall linear infinite; }
+@keyframes es-fall { to { transform: translate(5vw, 108vh) rotate(300deg); } }
+@media (prefers-reduced-motion: reduce) { .es-decor { display: none; } }

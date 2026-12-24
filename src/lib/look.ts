@@ -6,6 +6,8 @@ export interface Ware {
   id: string;
   name: string;
   price: number;
+  /** Cadeau d'une escale de saison : ne s'achète pas. */
+  gift?: boolean;
 }
 export interface Palette extends Ware {
   vars: Record<string, string>;
@@ -27,6 +29,10 @@ export const INKS: (Ware & { rgb: string })[] = [
   { id: 'ink:green', name: L('Vert consulat', 'Consulate green'), price: 200, rgb: '22 120 72' },
   { id: 'ink:violet', name: L('Violet d’écolier', 'Schoolbook violet'), price: 350, rgb: '122 52 160' },
   { id: 'ink:orange', name: L('Orange balise', 'Beacon orange'), price: 350, rgb: '214 96 10' },
+  { id: 'ink:winter', name: L('Aurore boréale', 'Northern lights'), price: 0, gift: true, rgb: '14 128 128' },
+  { id: 'ink:spring', name: L('Rose de Kyoto', 'Kyoto pink'), price: 0, gift: true, rgb: '206 52 112' },
+  { id: 'ink:summer', name: L('Lagon', 'Lagoon'), price: 0, gift: true, rgb: '0 122 158' },
+  { id: 'ink:dead', name: L('Œillet d’Inde', 'Marigold'), price: 0, gift: true, rgb: '196 84 0' },
 ];
 export const COVERS: (Ware & { css: string })[] = [
   { id: 'cover:navy', name: L('Marine', 'Navy'), price: 0, css: '#1d2f5c' },
@@ -35,16 +41,24 @@ export const COVERS: (Ware & { css: string })[] = [
   { id: 'cover:canvas', name: L('Toile rayée', 'Striped canvas'), price: 600, css: 'repeating-linear-gradient(90deg, #c33a2b 0 14px, #a92d20 14px 28px)' },
   { id: 'cover:airmail', name: L('Par avion', 'Airmail'), price: 800, css: 'repeating-linear-gradient(135deg, #c8321f 0 16px, #f4f7fb 16px 32px, #1b6ca8 32px 48px, #f4f7fb 48px 64px)' },
   { id: 'cover:gold', name: L('Diplomatique', 'Diplomatic'), price: 2000, css: 'linear-gradient(135deg, #3a2c08, #b98a1f 45%, #f3d477 55%, #7a5a12)' },
+  { id: 'cover:winter', name: L('Nuit polaire', 'Polar night'), price: 0, gift: true, css: 'linear-gradient(170deg, #0d1c3f 0 34%, #1c8f86 48%, #7be3b1 56%, #23508a 68%, #f2f7ff 69%)' },
+  { id: 'cover:spring', name: L('Cerisier', 'Cherry tree'), price: 0, gift: true, css: 'radial-gradient(circle at 26% 24%, #fff 0 8px, transparent 9px), radial-gradient(circle at 70% 48%, #fff 0 10px, transparent 11px), radial-gradient(circle at 34% 76%, #fff 0 7px, transparent 8px), #e98bb0' },
+  { id: 'cover:summer', name: L('Alizés', 'Trade winds'), price: 0, gift: true, css: 'linear-gradient(180deg, #ffd166 0 30%, #ff8f5a 30% 42%, #17a2b8 42% 78%, #ffe9bf 78%)' },
+  { id: 'cover:dead', name: L('Papel picado', 'Papel picado'), price: 0, gift: true, css: 'conic-gradient(from 45deg at 50% 50%, #e0457b 25%, #ffb02e 0 50%, #7b3fa0 0 75%, #18a08b 0) 0 0 / 48px 48px' },
 ];
-export const owned = (w: Ware) => w.price === 0 || read<string[]>('owned', []).includes(w.id);
+export const owned = (w: Ware) => (w.price === 0 && !w.gift) || read<string[]>('owned', []).includes(w.id);
 export type Kind = 'map' | 'ink' | 'cover';
 export const worn = (k: Kind) => read(`wear:${k}`, k === 'map' ? 'map:school' : k === 'ink' ? 'ink:red' : 'cover:navy');
 export function wear(id: string) {
   write(`wear:${id.split(':')[0]}`, id);
   applyLook();
 }
+export function grantWare(id: string) {
+  const l = read<string[]>('owned', []);
+  if (!l.includes(id)) write('owned', [...l, id]);
+}
 export function buy(w: Ware): boolean {
-  if (owned(w) || !spend(w.price)) return false;
+  if (w.gift || owned(w) || !spend(w.price)) return false;
   write('owned', [...read<string[]>('owned', []), w.id]);
   wear(w.id);
   unlock('shop1');

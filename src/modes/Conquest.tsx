@@ -3,15 +3,17 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { WorldMap } from '../components/maps';
 import { MonumentIcon, MonumentPuzzle } from '../components/Monuments';
 import { Question, zoomOn } from '../components/Question';
+import { Relief } from '../components/Relief';
 import { clock, Flag, Modal, num, Postmark, SearchBox } from '../components/ui';
 import type { Mode } from '../data/modes';
 import { MONUMENT_OF, MONUMENTS, PIECES } from '../data/monuments';
 import { sfx } from '../lib/audio';
 import { begin, built, close, coastal, collect, conquer, conquered, enough, frontier, hold, income, lands, levelOf, light, MEDALS, pass, pieces, price, rate, repelled, reserve, sealNeeds, seals, shines, shut, site, SUBJECTS, upgrade, zoneTotal, type Land, type Subject } from '../lib/conquest';
 import { L } from '../lib/i18n';
+import { found } from '../lib/nature';
 import { ask, byGap, kindsFor, type Ask } from '../lib/questions';
 import { shuffle } from '../lib/random';
-import { miles, useStore, visas, write } from '../lib/storage';
+import { miles, read, useStore, visas, write } from '../lib/storage';
 import { around, BY_ID, citiesOf, distance, frame, links, MAP_PATHS, project, ZONES } from '../lib/world';
 
 type Go = (to: string) => void;
@@ -84,6 +86,7 @@ function Board({ own, go }: { own: Record<string, Land>; go: Go }) {
   const [ring, setRing] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const relief = read('relief', false);
   const sign = Object.entries(own).map(([id, l]) => id + levelOf(l)).join();
   const edge = useMemo(() => frontier(own), [sign]); // eslint-disable-line react-hooks/exhaustive-deps
   const known = visas();
@@ -112,11 +115,13 @@ function Board({ own, go }: { own: Record<string, Land>; go: Go }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
         <div>
           <WorldMap className="h-[46vh] min-h-[300px] lg:h-[560px]" fill={fill} edge={lines} rest={FOG} smallFill={dots} focus={focus} onPick={(id) => id && choose(id)}>
+            {relief && <Relief />}
             <Overlay own={own} edge={edge} sel={sel} ring={ring} known={known} />
           </WorldMap>
           <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-white">
             {MEDALS.map((m, i) => <li key={m} className="flex items-center gap-2"><span className="h-4 w-4 border-2 border-[#10243a]" style={{ background: TINT[i] }} /> {m} <span className="font-gauge">{count[i]}</span></li>)}
             <li className="flex items-center gap-2"><span className="h-4 w-4 border-2 border-[#10243a] bg-sea-light" /> {L('À portée', 'Within reach')} <span className="font-gauge">{edge.size}</span></li>
+            {Object.keys(found()).length > 0 && <li><label className="flex cursor-pointer items-center gap-2 font-semibold"><input type="checkbox" className="h-4 w-4 accent-[#ffc93c]" checked={relief} onChange={(e) => (sfx.click(), write('relief', e.target.checked))} data-testid="relief" /> {L('Fleuves et sommets', 'Rivers and peaks')}</label></li>}
           </ul>
         </div>
         <div ref={panel} className="es-sheet scroll-mt-20 p-5" data-testid="panel">
@@ -206,6 +211,7 @@ function Tips({ own, go }: { own: Record<string, Land>; go: Go }) {
   return (
     <div className="mt-6 border-t-2 border-ink-3 pt-4 text-lg">
       <p>{L('Un pays rapporte des miles même quand tu ne joues pas. Plus sa médaille est haute, plus il rapporte.', 'A country earns miles even when you’re not playing. The better its medal, the more it earns.')}</p>
+      {Object.keys(own).length > 1 && <button className="es-btn2 mt-4 w-full" onClick={() => go('compagnie')}>{L('Ouvrir une ligne aérienne', 'Open an air route')}</button>}
       {open && <button className="es-btn2 mt-4 w-full" onClick={() => go('sceaux')}>{L(`Attaquer le sceau : ${open.name}`, `Challenge the seal: ${open.name}`)}</button>}
     </div>
   );

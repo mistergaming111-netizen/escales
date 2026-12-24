@@ -223,7 +223,7 @@ export function Shop() {
   useStore();
   const button = (w: Ware) => {
     const on = worn(w.id.split(':')[0] as 'map') === w.id;
-    return on ? <p className="flex items-center justify-center gap-2 bg-ok py-2 font-semibold text-white"><Check className="h-4 w-4" /> {L('Utilisé', 'In use')}</p> : owned(w) ? <button className="es-btn2 w-full" onClick={() => (sfx.click(), wear(w.id))} data-testid="wear">{L('Utiliser', 'Use')}</button> : <button className="es-btn w-full !py-1.5" disabled={miles() < w.price} onClick={() => buy(w) && sfx.cash()} data-testid="buy">{num(w.price)} miles</button>;
+    return on ? <p className="flex items-center justify-center gap-2 bg-ok py-2 font-semibold text-white"><Check className="h-4 w-4" /> {L('Utilisé', 'In use')}</p> : owned(w) ? <button className="es-btn2 w-full" onClick={() => (sfx.click(), wear(w.id))} data-testid="wear">{L('Utiliser', 'Use')}</button> : w.gift ? <p className="py-2 text-center text-ink-2">{L('Cadeau de saison', 'Seasonal gift')}</p> : <button className="es-btn w-full !py-1.5" disabled={miles() < w.price} onClick={() => buy(w) && sfx.cash()} data-testid="buy">{num(w.price)} miles</button>;
   };
   const item = (w: Ware, view: React.ReactNode) => <motion.li key={w.id} layout className="es-stamp"><div className="p-1">{view}<h3 className="my-2.5 text-2xl leading-none">{w.name}</h3>{button(w)}</div></motion.li>;
   return (

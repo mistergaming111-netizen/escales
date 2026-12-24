@@ -1,6 +1,8 @@
 import { Gamepad2, Menu, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Flame } from './components/Days';
+import { SeasonDecor } from './components/Extras';
+import { LiveToast } from './components/LiveToast';
 import { FeatToast, num, SoundPanel } from './components/ui';
 import { MODE_BY_ROUTE, MODES } from './data/modes';
 import { sfx } from './lib/audio';
@@ -9,16 +11,22 @@ import { useMixer } from './lib/mixer';
 import { musicWanted, seaWanted, startMusic, startSea } from './lib/music';
 import { reserve, hold, income } from './lib/conquest';
 import { portalUrl } from './lib/portal';
+import { seasonReady } from './lib/season';
+import { spinsLeft } from './lib/wheel';
 import { setPlayDate } from './lib/random';
 import { packs } from './lib/stamps';
 import { dailyDone, days, deskNews, miles, streak, useStore } from './lib/storage';
 import { FriendMode, SealMode, TrekMode } from './modes/Adventure';
+import { AirlineMode } from './modes/Airline';
 import { Album } from './modes/Album';
 import { ConquestMode } from './modes/Conquest';
 import { BordersMode, FingerMode, PinMode } from './modes/MapGames';
+import { FranceMode } from './modes/France';
 import { DuelMode, HigherMode, TourMode } from './modes/Fun';
+import { GhostMode } from './modes/Ghost';
 import { GuessMode } from './modes/Guess';
 import { Home } from './modes/Home';
+import { NatureMode } from './modes/Nature';
 import { Archives, Atlas, Desk, Passport, Shop } from './modes/Pages';
 import { QuizMode, SortMode } from './modes/Quiz';
 
@@ -61,6 +69,8 @@ export default function App() {
   // Pastilles du menu : ce qui attend d'être ramassé.
   const news: Record<string, number> = { comptoir: deskNews() + days().gifts.length, album: bag.plain + bag.fine + bag.royal, conquete: income() > 0 && reserve() >= Math.max(1, income() * hold() * 0.5) ? 1 : 0 };
   const flame = streak();
+  // À l'accueil : tour de rose des vents et cadeaux de saison.
+  const gifts = spinsLeft() + seasonReady();
 
   const screen = () => {
     if (meta) {
@@ -68,11 +78,15 @@ export default function App() {
         case 'conquest': return <ConquestMode meta={meta} go={go} />;
         case 'trek': return <TrekMode meta={meta} />;
         case 'boss': return <SealMode meta={meta} go={go} />;
+        case 'airline': return <AirlineMode meta={meta} go={go} />;
+        case 'france': return <FranceMode meta={meta} />;
+        case 'nature': return <NatureMode meta={meta} />;
+        case 'ghost': return <GhostMode meta={meta} />;
         case 'friend': return <FriendMode key={key} meta={meta} code={at.code} go={go} />;
         case 'borders': return <BordersMode key={key} meta={meta} />;
         case 'finger': return <FingerMode key={key} meta={meta} />;
         case 'pin': return <PinMode key={key} meta={meta} />;
-        case 'flags': case 'capitals': case 'odd': return <QuizMode key={key} meta={meta} />;
+        case 'flags': case 'capitals': case 'odd': case 'taste': case 'hello': case 'beast': case 'feast': return <QuizMode key={key} meta={meta} />;
         case 'sort': return <SortMode key={key} meta={meta} />;
         case 'higher': return <HigherMode key={key} meta={meta} />;
         case 'tour': return <TourMode key={key} meta={meta} />;
@@ -94,17 +108,17 @@ export default function App() {
     <>
       <nav className="sticky top-0 z-50 border-b-2 border-[#10243a] bg-sea-deep text-white" aria-label="Menu">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4">
-          <button className="mr-4 font-head text-3xl font-extrabold tracking-tight" onClick={() => go('')} data-testid="home">{L('Escales', 'Stopovers')}</button>
+          <button className="relative mr-4 font-head text-3xl font-extrabold tracking-tight" onClick={() => go('')} data-testid="home">{L('Escales', 'Stopovers')}{gifts > 0 && at.route !== '' && <span className="absolute left-full top-0 ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ffc93c] px-1 font-gauge text-xs font-bold tracking-normal text-[#10243a]">{gifts}</span>}</button>
           <div className="hidden flex-1 lg:flex">
             {PAGES.map((p) => <button key={p.route} onClick={() => (sfx.click(), go(p.route))} aria-current={at.route === p.route ? 'page' : undefined} className={`relative whitespace-nowrap px-2.5 py-2 text-lg font-semibold xl:px-3 ${at.route === p.route ? 'text-sun' : 'hover:text-sun'}`}>{p.name}{news[p.route] > 0 && <span className="absolute -right-1 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ffc93c] px-1 text-xs font-bold text-[#10243a]">{news[p.route]}</span>}</button>)}
           </div>
           <span className="ml-auto" />
           <button className="mr-2 flex items-center gap-1 px-1 font-gauge hover:text-sun" onClick={() => (sfx.click(), go('comptoir'))} title={L('Série de jours', 'Day streak')} data-testid="flame"><Flame n={flame} className="h-10 w-8" />{flame}</button>
           <span className="mr-2 hidden border-l-2 border-white/25 whitespace-nowrap pl-3 font-gauge sm:block lg:hidden xl:block">{num(miles())} mi</span>
-          <button className="p-2.5 font-semibold hover:text-sun" onClick={() => setLang(getLang() === 'fr' ? 'en' : 'fr')} aria-label={L('Switch to English', 'Passer en français')} data-testid="lang">{L('EN', 'FR')}</button>
-          <button className="p-2.5 hover:text-sun" onClick={() => (sfx.click(), setSound(true))} aria-label={L('Réglages du son', 'Sound settings')} title={L('Sons', 'Sound')} data-testid="sound">{muted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}</button>
-          <a className="p-2.5 hover:text-sun" href={portalUrl()} aria-label={L('Retour au portail des jeux', 'Back to the games portal')} title={L('Portail des jeux', 'Games portal')} data-testid="portal-link"><Gamepad2 className="h-6 w-6" /></a>
-          <button className="p-2.5 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} data-testid="burger">{menu ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}</button>
+          <button className="p-1.5 sm:p-2.5 font-semibold hover:text-sun" onClick={() => setLang(getLang() === 'fr' ? 'en' : 'fr')} aria-label={L('Switch to English', 'Passer en français')} data-testid="lang">{L('EN', 'FR')}</button>
+          <button className="p-1.5 sm:p-2.5 hover:text-sun" onClick={() => (sfx.click(), setSound(true))} aria-label={L('Réglages du son', 'Sound settings')} title={L('Sons', 'Sound')} data-testid="sound">{muted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}</button>
+          <a className="p-1.5 sm:p-2.5 hover:text-sun" href={portalUrl()} aria-label={L('Retour au portail des jeux', 'Back to the games portal')} title={L('Portail des jeux', 'Games portal')} data-testid="portal-link"><Gamepad2 className="h-6 w-6" /></a>
+          <button className="p-1.5 sm:p-2.5 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} data-testid="burger">{menu ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}</button>
         </div>
         {menu && (
           <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t-2 border-[#10243a] bg-sea-deep px-4 py-4 lg:hidden">
@@ -113,12 +127,14 @@ export default function App() {
           </div>
         )}
       </nav>
-      <main className="overflow-x-clip">{screen()}</main>
-      <footer className="bg-sea-deep px-4 py-8 text-center text-white/90">
+      <main className="relative z-[1] overflow-x-clip">{screen()}</main>
+      <footer className="relative z-[1] bg-sea-deep px-4 py-8 text-center text-white/90">
         <p><a href={portalUrl()} className="text-lg font-semibold underline underline-offset-4">{L('Voir les autres jeux de La Borne', 'See the other games on La Borne')}</a></p>
-        <p className="mx-auto mt-3 max-w-3xl">{L('Cartes et villes : Natural Earth. Fiches : world-countries (ODbL) et Banque mondiale (CC BY 4.0). Drapeaux : flag-icons. Les tracés suivent ces sources et ne prennent position sur aucun différend.', 'Maps and cities: Natural Earth. Country files: world-countries (ODbL) and the World Bank (CC BY 4.0). Flags: flag-icons. Borders follow these sources and take no position on any dispute.')}</p>
+        <p className="mx-auto mt-3 max-w-3xl">{L('Cartes et villes : Natural Earth. Fiches : world-countries (ODbL) et Banque mondiale (CC BY 4.0). Drapeaux : flag-icons. Départements : IGN et INSEE, via france-geojson (Licence ouverte). Les tracés suivent ces sources et ne prennent position sur aucun différend.', 'Maps and cities: Natural Earth. Country files: world-countries (ODbL) and the World Bank (CC BY 4.0). Flags: flag-icons. French departments: IGN and INSEE, via france-geojson (Licence Ouverte). Borders follow these sources and take no position on any dispute.')}</p>
       </footer>
       <SoundPanel open={sound} onClose={() => setSound(false)} />
+      <LiveToast go={go} />
+      <SeasonDecor />
       <FeatToast />
     </>
   );

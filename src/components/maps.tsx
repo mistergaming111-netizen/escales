@@ -94,7 +94,7 @@ export function WorldMap({ fill, onPick, children, className = 'aspect-[16/10]',
   }, [focus?.[0], focus?.[1], focus?.[2], center, size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = svg.current!;
-    const ro = new ResizeObserver(() => apply());
+    const ro = new ResizeObserver(() => svg.current && apply());
     ro.observe(el);
     const wheel = (e: WheelEvent) => (e.preventDefault(), zoom(e.deltaY < 0 ? 1.22 : 1 / 1.22, e.clientX, e.clientY));
     el.addEventListener('wheel', wheel, { passive: false });

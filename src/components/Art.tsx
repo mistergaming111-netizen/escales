@@ -1,5 +1,7 @@
 import type { ModeKey } from '../lib/storage';
 import { flagUrl, outline } from '../lib/world';
+import { Aircraft } from './Aircraft';
+import { TopicArt } from './Topical';
 
 const K = '#10243a';
 const land = (n: number) => `var(--land-${n})`;
@@ -38,6 +40,25 @@ const ART: Record<ModeKey, () => React.ReactNode> = {
       <circle cx="80" cy="52" r="19" fill="#fff" stroke={K} strokeWidth="2.400" /><path d="M75 57l10-10M77 45l3-3a6 6 0 0 1 9 9l-3 3M83 59l-3 3a6 6 0 0 1-9-9l3-3" fill="none" stroke="#d63020" strokeWidth="3.600" strokeLinecap="round" />
     </>
   ),
+  airline: () => (
+    <>
+      {shape('MAR', 2, 44, 46, land(4))}{shape('GRC', 104, 2, 48, land(2))}
+      <path d="M30 66C52 26 84 14 124 26" fill="none" stroke="#fff" strokeWidth="2.600" strokeDasharray="6 5" /><circle cx="30" cy="66" r="4.500" fill="#fff" stroke={K} strokeWidth="2" /><circle cx="124" cy="26" r="4.500" fill="#fff" stroke={K} strokeWidth="2" />
+      <g transform="translate(78 42) rotate(-26) scale(1.850)"><Aircraft k="wide" color="#d63020" /></g>
+    </>
+  ),
+  france: () => <>{shape('FRA', 34, 2, 94, '#7cc576')}<g transform="rotate(-7 80 50)"><rect x="56" y="36" width="48" height="28" rx="4" fill="#1d4fa3" stroke={K} strokeWidth="2.400" /><text x="80" y="57" textAnchor="middle" fontFamily="'Barlow Condensed'" fontWeight="800" fontSize="22" fill="#fff">63</text></g></>,
+  nature: () => (
+    <g stroke={K} strokeWidth="2.400" strokeLinejoin="round">
+      <path d="M0 74 44 20l22 26 22-34 60 62z" fill="#e07a4f" /><path d="m30 37 14-17 14 17-7 5-7-6-7 7zM76 31l12-19 17 18-8 6-9-7-7 6z" fill="#fff" />
+      <path d="M0 74h160v26H0z" fill="#7cc576" /><path d="M76 74c22 6-26 10 4 15 20 3 10 8 2 11h44c6-6 8-12-16-16-22-4 0-6-12-10z" fill="#8fdcff" />
+    </g>
+  ),
+  ghost: () => <><path d="M10 30h42M4 42h34M14 70h36M22 82h40" stroke="#fff" strokeWidth="3.500" strokeLinecap="round" /><g transform="translate(104 32) scale(1.900)" opacity=".55"><Aircraft k="hopper" color="#c4d0dc" /></g><g transform="translate(88 72) scale(1.900)"><Aircraft k="hopper" color="#d63020" /></g></>,
+  taste: () => <TopicArt topic="taste" />,
+  hello: () => <TopicArt topic="hello" />,
+  beast: () => <TopicArt topic="beast" />,
+  feast: () => <TopicArt topic="feast" />,
   outline: () => shape('ITA', 34, 4, 92, land(0)),
   compass: () => (
     <>

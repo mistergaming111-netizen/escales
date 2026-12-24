@@ -3,7 +3,7 @@ import { L } from './i18n';
 import { isArchive, playKey, todayKey, yesterdayKey, hashString, mulberry32, shuffle } from './random';
 import { COUNTRIES, ZONES, BY_ID, type Zone } from './world';
 
-export type ModeKey = 'outline' | 'compass' | 'pieces' | 'borders' | 'identity' | 'finger' | 'pin' | 'flags' | 'capitals' | 'odd' | 'sort' | 'higher' | 'tour' | 'duel' | 'conquest' | 'boss' | 'trek' | 'friend';
+export type ModeKey = 'outline' | 'compass' | 'pieces' | 'borders' | 'identity' | 'finger' | 'pin' | 'flags' | 'capitals' | 'odd' | 'sort' | 'higher' | 'tour' | 'duel' | 'conquest' | 'boss' | 'trek' | 'friend' | 'airline' | 'france' | 'nature' | 'taste' | 'hello' | 'beast' | 'feast' | 'ghost';
 
 /* ---------- Lecture et écriture ---------- */
 const subs = new Set<() => void>();
@@ -129,8 +129,8 @@ export interface Task {
   pay: number;
   test: (r: ResultInput) => number;
 }
-const quiz: ModeKey[] = ['flags', 'capitals', 'odd', 'sort'];
-const maps: ModeKey[] = ['finger', 'pin', 'tour', 'borders', 'compass', 'conquest'];
+const quiz: ModeKey[] = ['flags', 'capitals', 'odd', 'sort', 'taste', 'hello', 'beast', 'feast'];
+const maps: ModeKey[] = ['finger', 'pin', 'tour', 'borders', 'compass', 'conquest', 'france', 'nature'];
 const TASKS: Task[] = [
   { id: 'win3', text: L('Gagne 3 parties', 'Win 3 games'), goal: 3, pay: 90, test: (r) => (r.won ? 1 : 0) },
   { id: 'visa4', text: L('Fais tamponner 4 nouveaux visas', 'Collect 4 new visas'), goal: 4, pay: 110, test: (r) => (r.found ?? []).filter((c) => !visas()[c]).length },
@@ -140,6 +140,9 @@ const TASKS: Task[] = [
   { id: 'day3', text: L('Termine 3 défis du jour', 'Finish 3 daily challenges'), goal: 3, pay: 100, test: (r) => (r.daily ? 1 : 0) },
   { id: 'land2', text: L('Conquiers 2 pays', 'Conquer 2 countries'), goal: 2, pay: 90, test: (r) => (r.mode === 'conquest' && r.won ? 1 : 0) },
   { id: 'trek', text: L('Pars en expédition', 'Go on an expedition'), goal: 1, pay: 80, test: (r) => (r.mode === 'trek' ? 1 : 0) },
+  { id: 'nat1', text: L('Découvre un fleuve, une montagne, un désert, une mer ou un lac', 'Discover a river, mountain range, desert, sea or lake'), goal: 1, pay: 80, test: (r) => (r.mode === 'nature' && r.won ? 1 : 0) },
+  { id: 'dep3', text: L('Gagne 3 départements', 'Win 3 French departments'), goal: 3, pay: 100, test: (r) => (r.mode === 'france' && r.won ? 1 : 0) },
+  { id: 'race', text: L('Termine une course au fantôme', 'Finish a ghost race'), goal: 1, pay: 80, test: (r) => (r.mode === 'ghost' ? 1 : 0) },
   { id: 'four', text: L('Joue à 4 jeux différents', 'Play 4 different games'), goal: 4, pay: 110, test: (r) => (read<string[]>(`played:${todayKey()}`, []).includes(r.mode) ? 0 : 1) },
 ];
 export function todayTasks() {
@@ -279,6 +282,30 @@ export const FEATS: Feat[] = [
   f('day7', L('Flamme du voyageur', 'Traveller’s flame'), L('Jouer 7 jours de suite.', 'Play 7 days in a row.')),
   f('day30', L('Un mois en route', 'A month on the road'), L('Jouer 30 jours de suite.', 'Play 30 days in a row.')),
   f('friend', L('Carte de vœux', 'Greetings card'), L('Finir un défi envoyé par lien.', 'Finish a challenge sent by link.')),
+  f('air1', L('Vol inaugural', 'Maiden flight'), L('Ouvrir une ligne aérienne.', 'Open an air route.')),
+  f('air8', L('Trafic dense', 'Busy skies'), L('Avoir 8 lignes ouvertes.', 'Have 8 open routes.')),
+  f('air6', L('Alliance mondiale', 'Global alliance'), L('Desservir les six continents.', 'Serve all six continents.')),
+  f('airgiant', L('Trois étages', 'Triple decker'), L('Acheter un géant des airs.', 'Buy a giant of the skies.')),
+  f('parcel20', L('Remis en main propre', 'Signed for'), L('Attraper 20 colis express en vol.', 'Catch 20 express parcels in flight.')),
+  f('dep10', L('Route nationale', 'Country roads'), L('Gagner 10 départements.', 'Win 10 French departments.')),
+  f('dep50', L('La France des clochers', 'Church towers'), L('Gagner 50 départements.', 'Win 50 French departments.')),
+  f('dep101', L('Tour de France', 'Tour de France'), L('Gagner les 101 départements.', 'Win all 101 French departments.')),
+  f('depgold', L('Plaque d’immatriculation', 'Number plate'), L('Mettre les 101 départements en or.', 'Take all 101 departments to gold.')),
+  f('reg1', L('Spécialité locale', 'Local speciality'), L('Compléter une région de France.', 'Complete a French region.')),
+  f('reg18', L('Banquet républicain', 'Grand banquet'), L('Compléter les 18 régions.', 'Complete all 18 regions.')),
+  f('nat10', L('Carnet de terrain', 'Field notebook'), L('Découvrir 10 lieux naturels.', 'Discover 10 natural features.')),
+  f('nat50', L('Géographe', 'Geographer'), L('Découvrir 50 lieux naturels.', 'Discover 50 natural features.')),
+  f('nat91', L('De la source à la mer', 'From source to sea'), L('Découvrir tous les lieux naturels.', 'Discover every natural feature.')),
+  f('taste10', L('Fin palais', 'Fine palate'), L('Faire 10 sur 10 à table.', 'Score 10 out of 10 at the table.')),
+  f('hello10', L('Polyglotte', 'Polyglot'), L('Faire 10 sur 10 aux bonjours.', 'Score 10 out of 10 in greetings.')),
+  f('beast10', L('Naturaliste', 'Naturalist'), L('Faire 10 sur 10 aux animaux.', 'Score 10 out of 10 in animals.')),
+  f('feast10', L('De toutes les fêtes', 'Life of the party'), L('Faire 10 sur 10 aux fêtes.', 'Score 10 out of 10 in festivals.')),
+  f('notes', L('Carnet plein', 'Full notebook'), L('Remplir le carnet : tous les plats, bonjours, animaux et fêtes.', 'Fill the notebook: every dish, greeting, animal and festival.')),
+  f('ghost', L('Plus vite que mon ombre', 'Faster than my shadow'), L('Battre son propre fantôme.', 'Beat your own ghost.')),
+  f('combo5', L('Vent dans le dos', 'Tailwind'), L('Gagner 5 parties d’affilée.', 'Win 5 games in a row.')),
+  f('combo15', L('Rien ne m’arrête', 'Unstoppable'), L('Gagner 15 parties d’affilée.', 'Win 15 games in a row.')),
+  f('compass', L('Le bon cap', 'True north'), L('Tomber sur le gros lot de la rose des vents.', 'Hit the jackpot on the compass rose.')),
+  f('season', L('Voyage de saison', 'Seasonal traveller'), L('Ouvrir tous les cadeaux d’une escale de saison.', 'Open every gift of a seasonal stopover.')),
   f('spin', L('Tête qui tourne', 'Dizzy'), L('Faire tourner le globe comme une toupie.', 'Spin the globe like a top.'), true),
   f('zero', L('Null Island', 'Null Island'), L('Planter une épingle tout près du point 0°, 0°.', 'Drop a pin right by the point 0°, 0°.'), true),
 ];
@@ -306,7 +333,7 @@ export interface ResultInput {
   /** Mesure propre au jeu (essais, série, nombre de pays). */
   mark?: number;
 }
-export const DAILY: ModeKey[] = ['outline', 'compass', 'pieces', 'borders', 'identity', 'finger', 'pin', 'flags', 'capitals', 'odd', 'sort'];
+export const DAILY: ModeKey[] = ['outline', 'compass', 'pieces', 'borders', 'identity', 'finger', 'pin', 'flags', 'capitals', 'odd', 'sort', 'taste', 'hello', 'beast', 'feast'];
 const after = new Set<(r: ResultInput) => void>();
 /** Appelé après chaque partie enregistrée. */
 export const onResult = (fn: (r: ResultInput) => void) => void after.add(fn);

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Flame } from '../components/Days';
 import { Art } from '../components/Art';
+import { Extras } from '../components/Extras';
 import { Globe } from '../components/maps';
 import { Postmark } from '../components/ui';
 import { GROUPS, MODES, type Mode } from '../data/modes';
@@ -32,7 +33,7 @@ export function Home({ go }: { go: (to: string) => void }) {
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center px-4 md:grid-cols-[1fr_1.05fr]">
           <div className="relative z-10 pt-10 text-white md:py-20">
             <h1 className="text-[clamp(4.5rem,15vw,10rem)] leading-[0.8] tracking-[-0.02em]">{L('Escales', 'Stopovers')}</h1>
-            <p className="mt-6 max-w-md text-xl leading-relaxed">{L('Un monde à sortir du brouillard, dix-huit jeux pour l’apprendre. Chaque pays trouvé vaut un visa dans ton passeport.', 'A world to bring out of the fog, eighteen games to learn it. Every country you find earns a visa in your passport.')}</p>
+            <p className="mt-6 max-w-md text-xl leading-relaxed">{L('Un monde à sortir du brouillard, vingt-six jeux pour l’apprendre. Chaque pays trouvé vaut un visa dans ton passeport.', 'A world to bring out of the fog, twenty-six games to learn it. Every country you find earns a visa in your passport.')}</p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <button className="es-btn !px-7 !py-3.5 !text-2xl" onClick={() => go(next?.route ?? 'tour-du-monde')} data-testid="start">{next ? (done ? L(`Continuer : ${next.name}`, `Continue: ${next.name}`) : L('Commencer le défi du jour', 'Start today’s challenge')) : L('Faire un tour du monde', 'Take a world tour')}</button>
               <button className="es-onsea !py-3 !text-lg" onClick={() => go('conquete')} data-testid="to-conquest">{land ? L('Reprendre ma conquête', 'Resume my conquest') : L('Partir à la conquête', 'Start the conquest')}</button>
@@ -58,6 +59,7 @@ export function Home({ go }: { go: (to: string) => void }) {
           <span><span className="block font-gauge text-2xl font-bold">{todayTasks().filter((t) => t.got >= t.goal).length}/3</span><span className="text-ink-2">{L('missions du jour', 'missions today')}</span></span>
           {deskNews() > 0 && <span className="bg-stamp px-3 py-1 font-semibold text-white">{L(`${deskNews()} à récupérer`, `${deskNews()} to collect`)}</span>}
         </button>
+        <Extras go={go} />
         {GROUPS.map((gr) => (
           <section key={gr.id}>
             <h2 className="mb-4 text-4xl text-white">{gr.name}</h2>

@@ -44,7 +44,11 @@ export function rate(id: string, l = lands()[id]): number {
   if (!l) return 0;
   return (BASE[levelOf(l)] + l.p + l.a * 2 + (shines(id, l) ? 1 : 0) + (built(id) ? 3 : 0)) * (seals().afr ? 1.25 : 1);
 }
-export const income = () => Object.entries(lands()).reduce((a, [id, l]) => a + rate(id, l), 0);
+/** Autres sources de miles : lignes aériennes, départements. */
+const extra: (() => number)[] = [];
+export const addIncome = (f: () => number) => void extra.push(f);
+export const landIncome = () => Object.entries(lands()).reduce((a, [id, l]) => a + rate(id, l), 0);
+export const income = () => landIncome() + extra.reduce((a, f) => a + f(), 0);
 export const hold = () => (seals().sam ? 24 : 12);
 const chest = () => read('earn', { t: Date.now(), bank: 0 });
 /** Miles en réserve. La réserve se remplit pendant douze heures, puis attend. */
@@ -53,7 +57,8 @@ export function reserve(): number {
   const per = income();
   return Math.min(Math.max(e.bank, per * hold()), e.bank + (per * Math.max(0, Date.now() - e.t)) / 3_600_000);
 }
-function settle() {
+/** Met de côté ce qui est déjà gagné, avant tout changement de rythme. */
+export function settle() {
   write('earn', { t: Date.now(), bank: reserve() });
 }
 export function collect(): number {
@@ -84,8 +89,8 @@ export function close(key: string) {
 const NEED = 2;
 export const enough = (good: number) => good >= NEED;
 export function begin(id: string) {
+  settle();
   write('lands', { [id]: { d: todayKey(), s: [], c: [], p: 0, a: 0 } });
-  write('earn', { t: Date.now(), bank: 0 });
 }
 export function conquer(id: string, s: Subject[]) {
   save(id, { d: todayKey(), s, c: [], p: 0, a: 0 });

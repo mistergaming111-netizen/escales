@@ -2,10 +2,14 @@ import { AnimatePresence, motion, Reorder } from 'framer-motion';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Frame } from '../components/Frame';
+import { Notebook } from '../components/Notebook';
+import { Topical } from '../components/Topical';
 import { Flag, num, ResultCard } from '../components/ui';
+import type { Topic } from '../data/culture';
 import type { Mode } from '../data/modes';
 import { useSession } from '../hooks/useSession';
 import { sfx } from '../lib/audio';
+import { cultureQ, note, TOPICS } from '../lib/culture';
 import { L } from '../lib/i18n';
 import { dailyRng, pick, shuffle } from '../lib/random';
 import { rivals } from '../lib/questions';
@@ -20,6 +24,9 @@ interface Q {
   options: { id: string; label: string; flag?: boolean }[];
   answer: string;
   why?: string;
+  /** Pays et sujet d'une question de culture. */
+  of?: string;
+  thing?: string;
 }
 type Rng = () => number;
 const deal = (rng: Rng, known: Country[], all: Country[], n: number) => [...shuffle(known, rng).slice(0, Math.ceil(n * 0.6)), ...shuffle(all.filter((c) => !known.includes(c)), rng).slice(0, Math.floor(n * 0.4))];
@@ -96,8 +103,10 @@ export function QuizMode({ meta }: { meta: Mode }) {
   const g = useSession<S>(meta.key, { picks: [], done: false });
   const { s, setS } = g;
   const [show, setShow] = useState(false);
-  const qs = useMemo(() => {
+  const topic = TOPICS.includes(meta.key as Topic) ? (meta.key as Topic) : null;
+  const qs = useMemo<Q[]>(() => {
     const rng = g.daily ? dailyRng(meta.key) : Math.random;
+    if (topic) return cultureQ(topic, rng);
     return meta.key === 'flags' ? flagsQ(rng) : meta.key === 'capitals' ? capitalsQ(rng) : oddQ(rng);
   }, [meta.key, g.daily, g.run]);
   const n = qs.length;
@@ -107,8 +116,10 @@ export function QuizMode({ meta }: { meta: Mode }) {
   const choose = (id: string) => {
     if (show || s.done) return;
     const picks = [...s.picks, id];
-    if (id === q.answer) sfx.correct();
-    else sfx.wrong();
+    if (id === q.answer) {
+      sfx.correct();
+      if (q.thing) note([q.thing]);
+    } else sfx.wrong();
     setS({ picks, done: false });
     setShow(true);
   };
@@ -118,7 +129,8 @@ export function QuizMode({ meta }: { meta: Mode }) {
     setS({ ...s, done: true });
     if (good === 10 && meta.key === 'flags') unlock('flags10');
     if (good === 10 && meta.key === 'capitals') unlock('caps10');
-    g.finish({ won: good >= n * 0.6, points: good * 10 + (good === n ? 30 : 0), found: meta.key === 'odd' ? [] : qs.filter((x, k) => s.picks[k] === x.answer).map((x) => x.answer), mark: good });
+    if (good === 10 && topic) unlock(`${topic}10`);
+    g.finish({ won: good >= n * 0.6, points: good * 10 + (good === n ? 30 : 0), found: meta.key === 'odd' ? [] : qs.filter((x, k) => s.picks[k] === x.answer).map((x) => x.of ?? x.answer), mark: good });
   };
   // Partie quittée juste après la dernière réponse : on affiche le résultat au retour.
   useEffect(() => {
@@ -145,6 +157,7 @@ export function QuizMode({ meta }: { meta: Mode }) {
               <p className="flex justify-between gap-4 text-lg text-ink-2"><span>{q.ask}</span><span className="font-gauge text-base">{i + 1}/{n}</span></p>
               {(q.big || q.flag) && (
                 <div className="my-5 flex flex-col items-center gap-4 text-center">
+                  {topic && !q.flag && <Topical topic={topic} className="h-28 w-40" />}
                   {q.flag && <Flag id={q.flag} className={q.big ? 'h-16 w-[86px]' : 'h-40 w-[213px] sm:h-52 sm:w-[277px]'} />}
                   {q.big && <h2 className="text-5xl">{q.big}</h2>}
                 </div>
@@ -155,15 +168,15 @@ export function QuizMode({ meta }: { meta: Mode }) {
                   return (
                     <button key={o.id} disabled={show} onClick={() => choose(o.id)} data-testid="option" data-id={o.id} className={`flex min-h-[60px] items-center gap-3 border-2 px-4 py-2.5 text-left text-lg font-semibold ${state === 'ok' ? 'border-ok bg-ok text-white' : state === 'ko' ? 'es-shake border-ko bg-ko text-white' : state === 'off' ? 'border-ink-3 opacity-50' : 'border-ink-3 hover:border-ink hover:bg-paper-2'}`}>
                       <span className="hidden font-gauge text-sm opacity-60 sm:block" aria-hidden>{k + 1}</span>
-                      {o.flag && <Flag id={o.id} className={q.big ? 'h-14 w-[74px]' : 'h-8 w-11'} />}
-                      <span className="flex-1">{o.flag && q.big && !show ? <span className="sr-only">{L(`Drapeau ${k + 1}`, `Flag ${k + 1}`)}</span> : o.label}</span>
+                      {o.flag && <Flag id={o.id} className={q.big && !topic ? 'h-14 w-[74px]' : 'h-8 w-11'} />}
+                      <span className="flex-1">{o.flag && q.big && !topic && !show ? <span className="sr-only">{L(`Drapeau ${k + 1}`, `Flag ${k + 1}`)}</span> : o.label}</span>
                       {state === 'ok' ? <Check className="h-6 w-6" /> : state === 'ko' ? <X className="h-6 w-6" /> : null}
                     </button>
                   );
                 })}
               </div>
               <div className="mt-4 flex min-h-[52px] flex-wrap items-center justify-between gap-3">
-                <p className="text-lg font-medium" aria-live="polite">{show && (q.why ?? (picked === q.answer ? L('Exact.', 'Correct.') : L(`C’était ${q.options.find((o) => o.id === q.answer)!.label}.`, `It was ${q.options.find((o) => o.id === q.answer)!.label}.`)))}</p>
+                <p className="max-w-lg flex-1 text-lg font-medium" aria-live="polite">{show && (topic ? `${picked === q.answer ? L('Exact.', 'Correct.') : L(`C’était ${q.options.find((o) => o.id === q.answer)!.label}.`, `It was ${q.options.find((o) => o.id === q.answer)!.label}.`)} ${q.why}` : q.why ?? (picked === q.answer ? L('Exact.', 'Correct.') : L(`C’était ${q.options.find((o) => o.id === q.answer)!.label}.`, `It was ${q.options.find((o) => o.id === q.answer)!.label}.`)))}</p>
                 {show && <button className="es-btn" onClick={next} autoFocus data-testid="quiz-next">{s.picks.length < n ? L('Suivant', 'Next') : L('Voir le résultat', 'See the result')}</button>}
               </div>
             </div>
@@ -171,6 +184,7 @@ export function QuizMode({ meta }: { meta: Mode }) {
         </AnimatePresence>
       )}
       <Dots n={n} marks={s.picks.map((p, k) => p === qs[k].answer)} />
+      {topic && <Notebook topic={topic} />}
     </Frame>
   );
 }

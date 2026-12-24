@@ -10,7 +10,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
-    "data": "node scripts/build-data.mjs && node scripts/build-places.mjs"
+    "data": "node scripts/build-data.mjs && node scripts/build-places.mjs && node scripts/build-nature.mjs"
   },
   "dependencies": {
     "framer-motion": "11.11.17",
